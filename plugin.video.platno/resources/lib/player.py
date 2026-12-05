@@ -1,0 +1,226 @@
+# -*- coding: utf-8 -*-
+"""Nájdenie súboru na Webshare k titulu z TMDB a spustenie prehrávania."""
+import json
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import xbmcgui
+import xbmcplugin
+
+from . import sources as src
+from .db import item_key
+from .kodiutils import (NAME, HOME, NOW_PROP, get_db, get_tmdb, get_webshare,
+                        s_int, s_bool, set_str, s_str, notify, log, fmt_time)
+from .tmdb import image, TMDBError
+from .ui import episode_meta, meta_from_result, POSTER, FANART_SIZE, STILL
+from .webshare import WebshareError, AuthError
+
+
+def _fail(handle):
+    if handle >= 0:
+        xbmcplugin.setResolvedUrl(handle, False, xbmcgui.ListItem())
+
+
+def ensure_login(force=False):
+    """Vráti klienta Webshare s platným tokenom, inak ponúkne prihlásenie."""
+    ws = get_webshare()
+    if ws.token and not force:
+        return ws
+    if not login_dialog():
+        return None
+    return get_webshare()
+
+
+def login_dialog():
+    dlg = xbmcgui.Dialog()
+    user = s_str("ws_username")
+    user = dlg.input("Webshare: používateľ alebo e-mail", user)
+    if not user:
+        return False
+    pwd = dlg.input("Webshare: heslo", option=xbmcgui.ALPHANUM_HIDE_INPUT)
+    if not pwd:
+        return False
+    ws = get_webshare()
+    try:
+        token = ws.login(user, pwd)
+        info = ws.user_data()
+    except WebshareError as exc:
+        dlg.ok(NAME, "Prihlásenie zlyhalo: %s" % exc)
+        return False
+    set_str("ws_username", user)
+    set_str("ws_token", token)
+    if not info["vip"]:
+        dlg.ok(NAME, "Účet je prihlásený, ale nemá VIP. Prehrávanie bude pomalé alebo nebude fungovať.")
+    else:
+        notify("Prihlásené. VIP ešte %d dní." % info["vip_days"])
+    return True
+
+
+def _search_all(ws, queries):
+    def one(q):
+        try:
+            return ws.search(q, limit=100)
+        except WebshareError as exc:
+            log("Hľadanie '%s' zlyhalo: %s" % (q, exc))
+            return []
+    with ThreadPoolExecutor(max_workers=min(4, max(1, len(queries)))) as pool:
+        results = list(pool.map(one, queries))
+    files = []
+    for r in results:
+        files.extend(r)
+    return files
+
+
+def _pick(sources, auto_like=None, title=""):
+    if auto_like:
+        return src.best_like(sources, auto_like.get("quality"), auto_like.get("lang"))
+    items = []
+    for g in sources:
+        li = xbmcgui.ListItem(src.label(g), g["name"])
+        items.append(li)
+    idx = xbmcgui.Dialog().select("%s: vyber zdroj (%d)" % (title or NAME, len(sources)),
+                                  items, useDetails=True)
+    return sources[idx] if idx >= 0 else None
+
+
+def _confirm_size(g):
+    limit_gb = s_int("warn_size_gb", 30)
+    if g["quality"] == 2160 and limit_gb and g["size"] > limit_gb * 1024 ** 3:
+        return xbmcgui.Dialog().yesno(
+            NAME, "Súbor má %s. Na Wi-Fi a TV s 2 GB RAM sa môže pri prehrávaní zasekávať.\n"
+                  "Pokračovať?" % src.human_size(g["size"]), nolabel="Späť", yeslabel="Prehrať")
+    return True
+
+
+def _resume_offset(key):
+    if not s_bool("resume_ask", True):
+        return 0
+    p = get_db().get_progress(key)
+    if not p or p["watched"] or not p["position"] or p["position"] < 60:
+        return 0
+    choice = xbmcgui.Dialog().contextmenu(
+        ["Pokračovať od %s" % fmt_time(p["position"]), "Prehrať od začiatku"])
+    if choice < 0:
+        return None
+    return p["position"] if choice == 0 else 0
+
+
+def play(handle, params):
+    media = params.get("media", "movie")
+    tmdb_id = int(params["tmdb"])
+    season = int(params["season"]) if params.get("season") else None
+    episode = int(params["episode"]) if params.get("episode") else None
+    manual = params.get("manual") == "1"
+    auto_like = json.loads(params["like"]) if params.get("like") else None
+
+    try:
+        tm = get_tmdb()
+        if media == "movie":
+            titles, d = tm.titles_for_search("movie", tmdb_id)
+            meta = meta_from_result(d, "movie")
+            year = meta["year"]
+            heading = meta["title"]
+        else:
+            titles, show = tm.titles_for_search("tv", tmdb_id)
+            ep = next((e for e in tm.season(tmdb_id, season).get("episodes", [])
+                       if e["episode_number"] == episode), {"season_number": season,
+                                                           "episode_number": episode})
+            meta = episode_meta(show, ep)
+            year = None
+            heading = "%s %dx%02d" % (meta["show"], season, episode)
+    except TMDBError as exc:
+        notify(str(exc))
+        return _fail(handle)
+
+    ws = ensure_login()
+    if ws is None:
+        return _fail(handle)
+
+    if manual:
+        q = xbmcgui.Dialog().input("Hľadať na Webshare", titles[0] if titles else "")
+        if not q:
+            return _fail(handle)
+        queries = [q]
+        match_titles = [q]
+    else:
+        queries = src.search_queries(titles, season, episode)
+        match_titles = titles
+
+    progress = xbmcgui.DialogProgressBG()
+    progress.create(NAME, "Hľadám na Webshare…")
+    try:
+        files = _search_all(ws, queries)
+    except WebshareError as exc:
+        progress.close()
+        notify("Webshare: %s" % exc)
+        return _fail(handle)
+    progress.close()
+
+    found = src.select_sources(files, match_titles, year, season, episode,
+                               quality_mode=s_int("quality_mode", 0),
+                               lang_mode=s_int("lang_mode", 0))
+    if not found:
+        notify("Na Webshare sa nenašiel vhodný súbor")
+        return _fail(handle)
+
+    g = _pick(found, auto_like, heading)
+    if g is None or not (auto_like or _confirm_size(g)):
+        return _fail(handle)
+
+    key = item_key(media, tmdb_id, season, episode)
+    offset = 0 if auto_like else _resume_offset(key)
+    if offset is None:
+        return _fail(handle)
+
+    try:
+        link = ws.file_link(g["ident"])
+    except WebshareError as exc:
+        # neplatný token sa prejaví až tu; over účet a prípadne sa prihlás znova
+        try:
+            ws.user_data()
+            notify("Webshare: %s" % exc)
+            return _fail(handle)
+        except AuthError:
+            set_str("ws_token", "")
+            ws = ensure_login(force=True)
+            if ws is None:
+                return _fail(handle)
+            try:
+                link = ws.file_link(g["ident"])
+            except WebshareError as exc2:
+                notify("Webshare: %s" % exc2)
+                return _fail(handle)
+        except WebshareError:
+            notify("Webshare: %s" % exc)
+            return _fail(handle)
+
+    li = xbmcgui.ListItem(path=link, offscreen=True)
+    tag = li.getVideoInfoTag()
+    tag.setTitle(meta["title"])
+    tag.setPlot(meta.get("plot", ""))
+    if media == "movie":
+        tag.setMediaType("movie")
+        if meta.get("year"):
+            tag.setYear(meta["year"])
+        li.setArt({"poster": image(meta["poster"], POSTER), "fanart": image(meta["backdrop"], FANART_SIZE),
+                   "thumb": image(meta["poster"], POSTER)})
+    else:
+        tag.setMediaType("episode")
+        tag.setTvShowTitle(meta["show"])
+        tag.setSeason(season)
+        tag.setEpisode(episode)
+        li.setArt({"poster": image(meta["poster"], POSTER), "fanart": image(meta["backdrop"], FANART_SIZE),
+                   "thumb": image(meta["still"], STILL) or image(meta["poster"], POSTER)})
+
+    # údaje pre službu: história, pokračovanie, ďalšia epizóda
+    HOME.setProperty(NOW_PROP, json.dumps({
+        "media": media, "tmdb": tmdb_id, "season": season, "episode": episode,
+        "meta": meta, "quality": g["quality"], "lang": g["lang"], "seek": offset or 0,
+        "ts": time.time(),
+    }))
+
+    if handle >= 0:
+        xbmcplugin.setResolvedUrl(handle, True, li)
+    else:
+        import xbmc
+        xbmc.Player().play(link, li)

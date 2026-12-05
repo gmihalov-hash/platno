@@ -1,0 +1,111 @@
+# Kodi Media Center language file
+# Addon Name: Plátno
+# Addon id: plugin.video.platno
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: sk_SK\n"
+
+msgctxt "#30000"
+msgid "Account"
+msgstr "Účet"
+
+msgctxt "#30001"
+msgid "Webshare user"
+msgstr "Používateľ Webshare"
+
+msgctxt "#30002"
+msgid "Token"
+msgstr "Token"
+
+msgctxt "#30003"
+msgid "Log in"
+msgstr "Prihlásiť sa"
+
+msgctxt "#30004"
+msgid "Log out"
+msgstr "Odhlásiť sa"
+
+msgctxt "#30005"
+msgid "Check account and VIP"
+msgstr "Overiť účet a VIP"
+
+msgctxt "#30006"
+msgid "Password is never stored, only the session token."
+msgstr "Heslo sa neukladá, uloží sa len token relácie."
+
+msgctxt "#30010"
+msgid "Sources"
+msgstr "Zdroje"
+
+msgctxt "#30011"
+msgid "Quality order"
+msgstr "Poradie kvality"
+
+msgctxt "#30012"
+msgid "1080p first, 4K last"
+msgstr "1080p prvé, 4K na konci"
+
+msgctxt "#30013"
+msgid "4K first"
+msgstr "4K prvé"
+
+msgctxt "#30014"
+msgid "Hide 4K"
+msgstr "Skryť 4K"
+
+msgctxt "#30015"
+msgid "Preferred language"
+msgstr "Preferovaný jazyk"
+
+msgctxt "#30016"
+msgid "CZ/SK dubbing, then subtitles"
+msgstr "Dabing CZ/SK, potom titulky"
+
+msgctxt "#30017"
+msgid "CZ/SK subtitles, then dubbing"
+msgstr "Titulky CZ/SK, potom dabing"
+
+msgctxt "#30018"
+msgid "Original"
+msgstr "Originál"
+
+msgctxt "#30019"
+msgid "Warn for 4K files larger than (GB, 0 = never)"
+msgstr "Varovať pri 4K súbore väčšom ako (GB, 0 = nikdy)"
+
+msgctxt "#30020"
+msgid "Playback"
+msgstr "Prehrávanie"
+
+msgctxt "#30021"
+msgid "Offer to resume from saved position"
+msgstr "Ponúknuť pokračovanie od uloženej pozície"
+
+msgctxt "#30022"
+msgid "Offer next episode"
+msgstr "Ponúknuť ďalšiu epizódu"
+
+msgctxt "#30023"
+msgid "Next episode countdown (s)"
+msgstr "Odpočet ďalšej epizódy (s)"
+
+msgctxt "#30030"
+msgid "Metadata"
+msgstr "Metadáta"
+
+msgctxt "#30031"
+msgid "Own TMDB API key (optional)"
+msgstr "Vlastný TMDB API kľúč (voliteľné)"
+
+msgctxt "#30032"
+msgid "List cache lifetime (hours)"
+msgstr "Platnosť cache zoznamov (hodiny)"
+
+msgctxt "#30033"
+msgid "Clear cache"
+msgstr "Vymazať cache"
+
+msgctxt "#30034"
+msgid "Clear watch history"
+msgstr "Vymazať históriu pozerania"

@@ -1,0 +1,111 @@
+# Kodi Media Center language file
+# Addon Name: Plátno
+# Addon id: plugin.video.platno
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en_GB\n"
+
+msgctxt "#30000"
+msgid "Account"
+msgstr ""
+
+msgctxt "#30001"
+msgid "Webshare user"
+msgstr ""
+
+msgctxt "#30002"
+msgid "Token"
+msgstr ""
+
+msgctxt "#30003"
+msgid "Log in"
+msgstr ""
+
+msgctxt "#30004"
+msgid "Log out"
+msgstr ""
+
+msgctxt "#30005"
+msgid "Check account and VIP"
+msgstr ""
+
+msgctxt "#30006"
+msgid "Password is never stored, only the session token."
+msgstr ""
+
+msgctxt "#30010"
+msgid "Sources"
+msgstr ""
+
+msgctxt "#30011"
+msgid "Quality order"
+msgstr ""
+
+msgctxt "#30012"
+msgid "1080p first, 4K last"
+msgstr ""
+
+msgctxt "#30013"
+msgid "4K first"
+msgstr ""
+
+msgctxt "#30014"
+msgid "Hide 4K"
+msgstr ""
+
+msgctxt "#30015"
+msgid "Preferred language"
+msgstr ""
+
+msgctxt "#30016"
+msgid "CZ/SK dubbing, then subtitles"
+msgstr ""
+
+msgctxt "#30017"
+msgid "CZ/SK subtitles, then dubbing"
+msgstr ""
+
+msgctxt "#30018"
+msgid "Original"
+msgstr ""
+
+msgctxt "#30019"
+msgid "Warn for 4K files larger than (GB, 0 = never)"
+msgstr ""
+
+msgctxt "#30020"
+msgid "Playback"
+msgstr ""
+
+msgctxt "#30021"
+msgid "Offer to resume from saved position"
+msgstr ""
+
+msgctxt "#30022"
+msgid "Offer next episode"
+msgstr ""
+
+msgctxt "#30023"
+msgid "Next episode countdown (s)"
+msgstr ""
+
+msgctxt "#30030"
+msgid "Metadata"
+msgstr ""
+
+msgctxt "#30031"
+msgid "Own TMDB API key (optional)"
+msgstr ""
+
+msgctxt "#30032"
+msgid "List cache lifetime (hours)"
+msgstr ""
+
+msgctxt "#30033"
+msgid "Clear cache"
+msgstr ""
+
+msgctxt "#30034"
+msgid "Clear watch history"
+msgstr ""

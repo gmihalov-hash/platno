@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="repository.platno" name="Plátno repozitár" version="1.0.0" provider-name="Plátno">
+  <extension point="xbmc.addon.repository" name="Plátno repozitár">
+    <dir>
+      <info compressed="false">{PAGES_URL}addons.xml</info>
+      <checksum>{PAGES_URL}addons.xml.md5</checksum>
+      <datadir zip="true">{PAGES_URL}</datadir>
+    </dir>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="sk_SK">Repozitár doplnku Plátno</summary>
+    <summary lang="en_GB">Repository for the Plátno add-on</summary>
+    <description lang="sk_SK">Aktualizácie doplnku Plátno z GitHub Pages.</description>
+    <description lang="en_GB">Updates of the Plátno add-on from GitHub Pages.</description>
+    <platform>all</platform>
+    <assets>
+      <icon>icon.png</icon>
+    </assets>
+  </extension>
+</addon>

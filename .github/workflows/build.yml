@@ -1,0 +1,54 @@
+name: Zostavenie repozitára
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Testy
+        run: |
+          pip install pytest requests
+          python -m pytest -q tests
+
+      - name: Adresa GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v6
+
+      - name: Zostavenie zip balíkov a addons.xml
+        env:
+          PAGES_URL: ${{ steps.pages.outputs.base_url }}/
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: python tools/build_repo.py --out _site
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
