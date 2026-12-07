@@ -8,6 +8,7 @@ a slabou zhodou) a dotazy s rokom sú prepísané do Pythonu podľa projektu
 Coffei/webshare-stremio-addon (https://github.com/Coffei/webshare-stremio-addon),
 licencia GPL-3.0.
 """
+import hashlib
 import re
 import unicodedata
 
@@ -313,7 +314,60 @@ def analyse(f):
     g["years"] = detect_years(name)
     g.setdefault("strong", True)
     g.setdefault("match", 1.0)
+    g.setdefault("provider", "ws")
     return g
+
+
+_SIZE_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(TB|GB|MB)\b", re.IGNORECASE)
+
+
+def from_stremio(stream, provider="cztor"):
+    """Stream z doplnku pre Stremio (CZtor) prevedie na zdroj Plátna.
+
+    Kvalita a jazyk sa odvodia z mena súboru a textov streamu, titul aj epizódu
+    už určil doplnok podľa IMDb id, preto je zhoda vždy silná."""
+    from .cztor import play_url
+    hints = stream.get("behaviorHints") or {}
+    texts = [hints.get("filename") or "", stream.get("name") or "",
+             stream.get("title") or "", stream.get("description") or ""]
+    joined = " ".join(t.replace("\n", " ") for t in texts if t)
+    first = next((t.split("\n")[0].strip() for t in (hints.get("filename"), stream.get("title"),
+                                                      stream.get("description"), stream.get("name")) if t), "")
+    size = hints.get("videoSize") or 0
+    if not size:
+        m = _SIZE_RE.search(joined)
+        if m:
+            mult = {"MB": 1024 ** 2, "GB": 1024 ** 3, "TB": 1024 ** 4}[m.group(2).upper()]
+            size = int(float(m.group(1).replace(",", ".")) * mult)
+    url = play_url(stream)
+    g = {
+        "ident": "%s:%s" % (provider, hashlib.md5((stream.get("url") or "").encode("utf-8")).hexdigest()[:12]),
+        "name": first or joined[:120],
+        "type": (hints.get("filename") or "").rsplit(".", 1)[-1].lower() if hints.get("filename") else "",
+        "size": int(size), "positive": 0, "negative": 0, "password": False, "img": "",
+        "provider": provider, "url": url,
+    }
+    g["ext"] = g["type"]
+    g["quality"] = detect_quality(joined)
+    g["lang"] = detect_lang(joined)
+    g["extras"] = detect_extras(joined)
+    g["episode"] = None
+    g["years"] = []
+    g["strong"] = True
+    g["match"] = 1.0
+    return g
+
+
+def merge_sources(groups, quality_mode=0, year=None, big_gb=0):
+    """Spojí zdroje z Webshare a CZtor do jedného zoznamu s rovnakým zoradením."""
+    out = []
+    for grp in groups:
+        for g in grp:
+            if quality_mode == 2 and g["quality"] == 2160:
+                continue
+            out.append(g)
+    out.sort(key=lambda g: sort_key(g, quality_mode, year, big_gb))
+    return out
 
 
 def _score(g, titles, year):
@@ -409,8 +463,13 @@ def human_size(size):
         size /= 1024.0
 
 
-def label(g):
+PROVIDER_LABELS = {"ws": "WS", "cztor": "CZtor"}
+
+
+def label(g, with_provider=False):
     parts = [QUALITY_LABELS.get(g["quality"], "?"), LANG_LABELS.get(g["lang"], g["lang"])]
+    if with_provider:
+        parts.insert(0, PROVIDER_LABELS.get(g.get("provider", "ws"), g.get("provider", "")))
     parts += g["extras"]
     parts.append(human_size(g["size"]))
     text = "  ·  ".join(parts)

@@ -863,6 +863,25 @@ def account(_):
     xbmcgui.Dialog().ok(NAME, "Používateľ: %s\nVIP: %s" % (info["username"] or s_str("ws_username"), vip))
 
 
+def remote_setup(_):
+    from . import setup_ui
+    setup_ui.run()
+
+
+def cztor_check(_):
+    from .cztor import CZtor, CZtorError
+    url = s_str("cztor_url").strip()
+    if not url:
+        xbmcgui.Dialog().ok(NAME, "Odkaz CZtor nie je zadaný. Použi Nastaviť z mobilu.")
+        return
+    try:
+        man = CZtor(url).manifest()
+    except CZtorError as exc:
+        xbmcgui.Dialog().ok(NAME, "CZtor: %s" % exc)
+        return
+    xbmcgui.Dialog().ok(NAME, "CZtor odkaz funguje: %s %s" % (man.get("name", ""), man.get("version", "")))
+
+
 def clear_cache(_):
     get_db().cache_purge(everything=True)
     notify("Cache vymazaná")
@@ -887,6 +906,7 @@ ROUTES = {
     "progress_remove": progress_remove, "nextup_remove": nextup_remove,
     "filter_remove": filter_remove, "settings": settings, "login": login, "logout": logout,
     "account": account, "clear_cache": clear_cache, "clear_history": clear_history,
+    "remote_setup": remote_setup, "cztor_check": cztor_check,
 }
 
 

@@ -1,0 +1,66 @@
+# -*- coding: utf-8 -*-
+"""F14 Nastavenie z mobilu: uloženie údajov z formulára a okno s QR kódom."""
+import os
+
+from .fakenet import CZTOR_BASE
+
+
+def _apply(env, **fields):
+    from resources.lib import setup_ui
+    base = {k: "" for k in ("ws_username", "ws_password", "cztor_url", "cztor_clear", "tmdb_api_key")}
+    base.update(fields)
+    return setup_ui.apply(base)
+
+
+def test_F14_H1_all_fields(env):
+    msgs = _apply(env, ws_username="gabriel", ws_password="heslo",
+                  cztor_url=" " + CZTOR_BASE + "/manifest.json ", tmdb_api_key="abc")
+    assert msgs == [(True, "Webshare: prihlásené, VIP ešte 12 dní"),
+                    (True, "CZtor: odkaz uložený (CZtor)"), (True, "TMDB: kľúč uložený")]
+    s = env.kodi.settings
+    assert s["ws_token"].startswith("TOK-gabriel") and s["cztor_url"] == CZTOR_BASE + "/manifest.json"
+    assert s["tmdb_api_key"] == "abc" and "heslo" not in s.values()
+
+
+def test_F14_E1_wrong_password_keeps_old_token(env):
+    env.login()
+    old = env.kodi.settings["ws_token"]
+    msgs = _apply(env, ws_username="gabriel", ws_password="zle")
+    assert msgs[0][0] is False and env.kodi.settings["ws_token"] == old
+
+
+def test_F14_E2_invalid_cztor_link_not_saved(env):
+    msgs = _apply(env, cztor_url="https://cztor.test/s/ZLY/manifest.json")
+    assert msgs[0][0] is False and env.kodi.settings.get("cztor_url", "") == ""
+    msgs = _apply(env, cztor_url="nieco bez adresy")
+    assert msgs[0][0] is False
+
+
+def test_F14_E3_clear_cztor(env):
+    env.kodi.settings["cztor_url"] = CZTOR_BASE + "/manifest.json"
+    assert _apply(env, cztor_clear="1", cztor_url=CZTOR_BASE) == [(True, "CZtor: odkaz odstránený")]
+    assert env.kodi.settings["cztor_url"] == ""
+
+
+def test_F14_E4_empty_form(env):
+    assert _apply(env) == [(False, "Nič sa nezmenilo, formulár bol prázdny")]
+
+
+def test_F14_E5_password_without_user(env):
+    assert _apply(env, ws_password="heslo")[0] == (False, "Webshare: chýba používateľ")
+
+
+def test_F14_H2_window_with_qr_opens_and_cleans_up(env):
+    env.run(action="remote_setup")
+    win = env.kodi.windows[-1]
+    qr = [c for c in win.controls if c.args and str(c.args[-1]).endswith("setup_qr.png")]
+    assert qr, "QR obrázok chýba v okne"
+    text = [c.text for c in win.controls if c.text][0]
+    assert "http://192.168.1.20:715" in text
+    assert win.shown is False and not os.path.exists(qr[0].args[-1])
+
+
+def test_F14_E6_no_network(env):
+    env.kodi.info["Network.IPAddress"] = ""
+    env.run(action="remote_setup")
+    assert "nemá IP adresu" in env.kodi.events("ok")[-1] and env.kodi.windows == []

@@ -10,7 +10,7 @@ from . import kodi_stub
 from .fakenet import FakeNet
 
 KODI_MODULES = ("resources.lib.kodiutils", "resources.lib.ui", "resources.lib.routes",
-                "resources.lib.player", "resources.lib.nextup", "service")
+                "resources.lib.player", "resources.lib.nextup", "resources.lib.setup_ui", "service")
 
 DEFAULT_SETTINGS = {
     "tmdb_api_key": "testkey", "quality_mode": 0, "big_size_gb": 40, "cache_hours": 6,
@@ -25,6 +25,16 @@ def no_network(monkeypatch):
     def refuse(*a, **kw):
         raise AssertionError("Test sa pokúsil o skutočné sieťové spojenie")
     monkeypatch.setattr(socket.socket, "connect", refuse)
+
+
+def _purge():
+    """Odstráni moduly viazané na Kodi, aj ako atribút balíka (from . import x by vrátil starý)."""
+    for name in KODI_MODULES:
+        sys.modules.pop(name, None)
+        parent, _, child = name.rpartition(".")
+        pkg = sys.modules.get(parent) if parent else None
+        if pkg is not None and hasattr(pkg, child):
+            delattr(pkg, child)
 
 
 class Env(object):
@@ -77,8 +87,7 @@ def env(monkeypatch, tmp_path):
     for name, mod in kodi_stub.install(kodi).items():
         monkeypatch.setitem(sys.modules, name, mod)
     monkeypatch.setattr(sys, "argv", ["plugin://plugin.video.platno/", "1", ""])
-    for name in KODI_MODULES:
-        sys.modules.pop(name, None)
+    _purge()
     net = FakeNet()
     tmdb = importlib.import_module("resources.lib.tmdb")
     ws = importlib.import_module("resources.lib.webshare")
@@ -93,5 +102,4 @@ def env(monkeypatch, tmp_path):
     db = mods["kodiutils"]._DB
     if db is not None:
         db.close()
-    for name in KODI_MODULES:
-        sys.modules.pop(name, None)
+    _purge()

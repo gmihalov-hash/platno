@@ -36,6 +36,12 @@ Všetky chyby sú reprodukované automatickým testom, ktorý pred opravou zlyha
 
 ## Na overenie (nereprodukované)
 
+- **CZtor:** tvar odpovede osobného odkazu som nemal ako overiť (bez účtu). Plátno predpokladá štandardný
+  protokol Stremio: `streams[].url`, voliteľne `behaviorHints.filename`, `videoSize` a `proxyHeaders.request`.
+  Ak CZtor posiela jazyk alebo kvalitu inde, budú v zozname ako „?“ alebo „Originál“. Overiť F13-M1.
+- **Webshare bez prihlásenia:** s nastaveným CZtor Plátno hľadá na Webshare aj bez tokenu a prihlásenie pýta až
+  pri výbere WS zdroja. Či Webshare API `search` bez `wst` vráti výsledky, nemám overené.
+
 - Či skutočné Webshare API pri vypršanom `wst` vráti chybu aj pri `search`. Falošný server ho pri hľadaní ignoruje,
   rovnako ako to predpokladá kód. Overiť ručne na TV (F06-E5).
 - Kodi 21 na Android TV spúšťa doplnok v novom interpreteri pri každom otvorení. Ak by ho cachoval,

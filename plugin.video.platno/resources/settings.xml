@@ -36,9 +36,35 @@
             <close>true</close>
           </control>
         </setting>
+        <setting id="remote_setup" type="action" label="30007" help="">
+          <level>0</level>
+          <data>RunPlugin(plugin://plugin.video.platno/?action=remote_setup)</data>
+          <constraints><allowempty>true</allowempty></constraints>
+          <control type="button" format="action">
+            <close>true</close>
+          </control>
+        </setting>
         <setting id="logout" type="action" label="30004" help="">
           <level>0</level>
           <data>RunPlugin(plugin://plugin.video.platno/?action=logout)</data>
+          <constraints><allowempty>true</allowempty></constraints>
+          <control type="button" format="action">
+            <close>true</close>
+          </control>
+        </setting>
+      </group>
+      <group id="2" label="30009">
+        <setting id="cztor_url" type="string" label="30006" help="">
+          <level>0</level>
+          <default></default>
+          <constraints><allowempty>true</allowempty></constraints>
+          <control type="edit" format="string">
+            <heading>30006</heading><hidden>true</hidden>
+          </control>
+        </setting>
+        <setting id="cztor_check" type="action" label="30008" help="">
+          <level>0</level>
+          <data>RunPlugin(plugin://plugin.video.platno/?action=cztor_check)</data>
           <constraints><allowempty>true</allowempty></constraints>
           <control type="button" format="action">
             <close>true</close>

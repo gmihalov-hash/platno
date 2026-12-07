@@ -15,6 +15,8 @@ Cieľ: Kodi 21 (Omega) na Android TV / Google TV.
 - Výsledky hľadania na Webshare sa pamätajú 7 dní, „Hľadať znova“ v kontextovom menu hľadá nanovo
 - Pokračovanie v pozeraní, história, obľúbené, ponuka ďalšej epizódy s odpočtom
 - Hľadanie priamo na Webshare bez TMDB
+- CZtor ako druhý zdroj: streamy z Webshare a CZtor v jednom zozname, pri každom riadku značka WS alebo CZtor
+- Nastavenie z mobilu: QR kód na TV otvorí v mobile formulár na Webshare, odkaz CZtor a TMDB kľúč
 
 ## Štruktúra
 
@@ -47,6 +49,22 @@ Nová verzia doplnku: zvýš `version` v `plugin.video.platno/addon.xml` a pushn
 5. Inštalovať z repozitára > Plátno repozitár > Video doplnky > **Plátno**.
    Kodi doinštaluje aj `script.module.requests` z oficiálneho repozitára.
 6. Otvor Plátno > Nastavenia > Účet > **Prihlásiť sa**. Heslo sa neukladá, uloží sa len token.
+
+## CZtor
+
+CZtor (cztor.com) je katalog na predplatné úložiska GigantHost. Plátno ho používa cez osobný odkaz
+pre Stremio/Nuvio, ktorý si vytvoríš v účte na cztor.com. Zadáva sa cez **Nastavenia > Účet >
+Nastaviť z mobilu (QR kód)** a overí cez **Overiť odkaz CZtor**. Odkaz obsahuje tvoj kľúč, nikomu ho
+neposielaj. Pri zrušenom alebo neplatnom odkaze si v účte na cztor.com vytvor nový.
+
+Párovanie PINom (cztor.com/activate), ktoré používa Nokturno, Plátno nepodporuje: rozhranie nie je verejne
+zdokumentované.
+
+## Nastavenie z mobilu
+
+**Nastavenia > Účet > Nastaviť z mobilu (QR kód)**. TV ukáže QR kód s adresou v domácej sieti
+(`http://<IP TV>:7150/<jednorazový kľúč>`). Mobil musí byť v rovnakej sieti. Formulár beží len kým je okno
+otvorené (najviac 10 minút) a bez kľúča v adrese odpovie 404. Heslo k Webshare sa neukladá, uloží sa token.
 
 ## Vzhľad ako Stremio (skin Nimbus)
 
@@ -92,3 +110,5 @@ používateľa. Za prehrávaný obsah zodpovedá používateľ.
 GPL-3.0. Rozpoznanie jazyka a epizódy v mene súboru, fuzzy párovanie názvu (Diceov koeficient,
 silná a slabá zhoda) a dotazy s rokom v `resources/lib/sources.py` sú prepísané do Pythonu podľa
 projektu [Coffei/webshare-stremio-addon](https://github.com/Coffei/webshare-stremio-addon) (GPL-3.0).
+QR kódy generuje pribalená knižnica [segno](https://github.com/heuer/segno) 1.6.6 (BSD-3-Clause),
+`resources/lib/vendor/segno`.

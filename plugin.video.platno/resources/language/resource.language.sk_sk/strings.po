@@ -34,6 +34,22 @@ msgctxt "#30006"
 msgid "Password is never stored, only the session token."
 msgstr "Heslo sa neukladá, uloží sa len token relácie."
 
+msgctxt "#30006"
+msgid "CZtor personal link for Stremio/Nuvio"
+msgstr "CZtor – osobný odkaz pre Stremio/Nuvio"
+
+msgctxt "#30007"
+msgid "Set up from phone (QR code)"
+msgstr "Nastaviť z mobilu (QR kód)"
+
+msgctxt "#30008"
+msgid "Check CZtor link"
+msgstr "Overiť odkaz CZtor"
+
+msgctxt "#30009"
+msgid "CZtor"
+msgstr "CZtor"
+
 msgctxt "#30010"
 msgid "Sources"
 msgstr "Zdroje"

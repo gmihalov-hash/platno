@@ -34,6 +34,22 @@ msgctxt "#30006"
 msgid "Password is never stored, only the session token."
 msgstr ""
 
+msgctxt "#30006"
+msgid "CZtor personal link for Stremio/Nuvio"
+msgstr ""
+
+msgctxt "#30007"
+msgid "Set up from phone (QR code)"
+msgstr ""
+
+msgctxt "#30008"
+msgid "Check CZtor link"
+msgstr ""
+
+msgctxt "#30009"
+msgid "CZtor"
+msgstr ""
+
 msgctxt "#30010"
 msgid "Sources"
 msgstr ""

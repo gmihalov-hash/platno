@@ -39,11 +39,13 @@ def _show(sid, name, orig, date, pop=10.0):
 
 
 MOVIES = {
-    438631: _movie(438631, "Duna", "Dune", "2021-09-15", pop=50),
+    438631: dict(_movie(438631, "Duna", "Dune", "2021-09-15", pop=50), imdb_id="tt1160419"),
     157336: _movie(157336, "Interstellar", "Interstellar", "2014-11-05", pop=40),
     17431: _movie(17431, "Pelíšky", "Pelíšky", "1999-04-08", pop=5),
 }
-SHOWS = {94997: _show(94997, "Rod draka", "House of the Dragon", "2022-08-21", pop=30)}
+SHOWS = {94997: dict(_show(94997, "Rod draka", "House of the Dragon", "2022-08-21", pop=30),
+                    external_ids={"imdb_id": "tt11198330"})}
+CZTOR_BASE = "https://cztor.test/s/OSOBNYKLUC"
 
 
 def _episodes(season, count, future_from=None):
@@ -74,11 +76,18 @@ class FakeNet(object):
         self.ws_vip = True
         self.ws_salt = "abcdefgh"
         self.ws_fail_queries = set()
+        self.cz_calls = []
+        self.cz_status = 200
+        self.cz_streams = {}             # cesta (napr. "movie/tt1160419") -> zoznam streamov
 
     # ------------------------------------------------------------------ TMDB
-    def get(self, url, params=None, timeout=None):
+    def get(self, url, params=None, timeout=None, headers=None):
         if self.offline:
             raise requests.ConnectionError("offline")
+        if url.startswith(CZTOR_BASE):
+            return self._cztor(url[len(CZTOR_BASE):])
+        if url.startswith("https://cztor.test/"):
+            return Resp(403, "{}")
         path = url.split("/3/", 1)[1]
         self.tmdb_calls.append((path, dict(params or {})))
         if self.tmdb_status:
@@ -199,6 +208,30 @@ class FakeNet(object):
                 return fail("FILE_LINK_FATAL_1", "File not found.")
             return ok("<link>https://free.example/%s.mkv</link>" % data["ident"])
         return Resp(404, "")
+
+    def _cztor(self, path):
+        self.cz_calls.append(path)
+        if self.cz_status != 200:
+            return Resp(self.cz_status, "{}")
+        if path == "/manifest.json":
+            return Resp(200, json.dumps({"id": "com.cztor.stremio", "name": "CZtor", "version": "2.1.0",
+                                         "resources": ["stream"], "types": ["movie", "series"]}))
+        m = re.match(r"^/stream/(movie|series)/([^/]+)\.json$", path)
+        if not m:
+            return Resp(404, "{}")
+        key = "%s/%s" % (m.group(1), m.group(2))
+        return Resp(200, json.dumps({"streams": self.cz_streams.get(key, [])}))
+
+    def add_cztor(self, key, *entries):
+        """entries: (meno súboru, veľkosť v GB)."""
+        lst = self.cz_streams.setdefault(key, [])
+        for name, gb in entries:
+            n = len(lst) + 1
+            lst.append({"name": "CZtor\n1080p", "title": name,
+                        "url": "https://cdn.cztor.test/%s/%d.mkv" % (key.replace("/", "_"), n),
+                        "behaviorHints": {"filename": name, "videoSize": int(gb * 1024 ** 3),
+                                          "proxyHeaders": {"request": {"Referer": "https://cztor.com/"}}}})
+        return lst
 
     def add_files(self, *names, **kw):
         for n in names:

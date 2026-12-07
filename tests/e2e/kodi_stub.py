@@ -20,6 +20,8 @@ class Kodi(object):
         self.builtins = []
         self.properties = {}
         self.played = []
+        self.info = {"Network.IPAddress": "192.168.1.20"}
+        self.windows = []
 
     # --- skript odpovedí
     def answer(self, method, *values):
@@ -46,7 +48,7 @@ def install(kodi):
     xbmc.log = _log
     xbmc.executebuiltin = lambda cmd, *a: kodi.builtins.append(cmd)
     xbmc.sleep = lambda ms: None
-    xbmc.getInfoLabel = lambda label: ""
+    xbmc.getInfoLabel = lambda label: kodi.info.get(label, "")
 
     class Player(object):
         def __init__(self):
@@ -202,6 +204,41 @@ def install(kodi):
         def clearProperty(self, k):
             kodi.properties.pop(k, None)
 
+    class _Control(object):
+        _next_id = [3000]
+
+        def __init__(self, *args, **kw):
+            self.args, self.kw, self.text = args, kw, None
+            _Control._next_id[0] += 1
+            self.cid = _Control._next_id[0]
+
+        def setText(self, text):
+            self.text = text
+
+        def getId(self):
+            return self.cid
+
+    class WindowDialog(object):
+        def __init__(self):
+            self.controls, self.shown = [], False
+            kodi.windows.append(self)
+
+        def addControl(self, c):
+            self.controls.append(c)
+
+        def show(self):
+            self.shown = True
+
+        def close(self):
+            self.shown = False
+
+        def doModal(self):
+            pass
+
+    xbmcgui.WindowDialog = WindowDialog
+    xbmcgui.ControlImage = type("ControlImage", (_Control,), {})
+    xbmcgui.ControlLabel = type("ControlLabel", (_Control,), {})
+    xbmcgui.ControlTextBox = type("ControlTextBox", (_Control,), {})
     xbmcgui.ListItem, xbmcgui.Dialog = ListItem, Dialog
     xbmcgui.DialogProgressBG, xbmcgui.Window = DialogProgressBG, Window
 

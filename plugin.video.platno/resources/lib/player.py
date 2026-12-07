@@ -97,8 +97,9 @@ def _pick(sources, auto_like=None, title=""):
     if auto_like:
         return src.best_like(sources, auto_like.get("quality"), auto_like.get("lang"))
     items = []
+    mixed = any(g.get("provider", "ws") != "ws" for g in sources)
     for g in sources:
-        li = xbmcgui.ListItem(src.label(g), g["name"])
+        li = xbmcgui.ListItem(src.label(g, with_provider=mixed), g["name"])
         items.append(li)
     idx = xbmcgui.Dialog().select("%s: vyber zdroj (%d)" % (title or NAME, len(sources)),
                                   items, useDetails=True)
@@ -132,6 +133,18 @@ def file_link(ws, ident):
             return None
 
 
+def _cztor_sources(url, imdb_id, season, episode):
+    """(zdroje, chyba) z CZtor. Beží vo vlákne, preto bez volaní Kodi."""
+    from .cztor import CZtor, CZtorError
+    if not imdb_id:
+        return [], None
+    try:
+        streams = CZtor(url).streams(imdb_id, season, episode)
+    except CZtorError as exc:
+        return [], exc
+    return [src.from_stremio(s) for s in streams], None
+
+
 def _resume_offset(key):
     if not s_bool("resume_ask", True):
         return 0
@@ -158,11 +171,13 @@ def play(handle, params):
         tm = get_tmdb()
         if media == "movie":
             titles, d = tm.titles_for_search("movie", tmdb_id)
+            imdb_id = d.get("imdb_id") or (d.get("external_ids") or {}).get("imdb_id")
             meta = meta_from_result(d, "movie")
             year = meta["year"]
             heading = meta["title"]
         else:
             titles, show = tm.titles_for_search("tv", tmdb_id)
+            imdb_id = (show.get("external_ids") or {}).get("imdb_id")
             ep = next((e for e in tm.season(tmdb_id, season).get("episodes", [])
                        if e["episode_number"] == episode), {"season_number": season,
                                                            "episode_number": episode})
@@ -173,9 +188,13 @@ def play(handle, params):
         notify(str(exc))
         return _fail(handle)
 
-    ws = ensure_login()
-    if ws is None:
-        return _fail(handle)
+    cz_url = "" if manual else s_str("cztor_url").strip()
+    ws = get_webshare()
+    if not ws.token and not cz_url:
+        # bez CZtor je Webshare jediný zdroj, prihlásenie treba hneď
+        ws = ensure_login()
+        if ws is None:
+            return _fail(handle)
 
     if manual:
         q = xbmcgui.Dialog().input("Hľadať na Webshare", titles[0] if titles else "")
@@ -188,21 +207,34 @@ def play(handle, params):
         match_titles = titles
 
     progress = xbmcgui.DialogProgressBG()
-    progress.create(NAME, "Hľadám na Webshare…")
+    progress.create(NAME, "Hľadám zdroje…" if cz_url else "Hľadám na Webshare…")
+    cz_pool = ThreadPoolExecutor(max_workers=1) if cz_url else None
+    cz_future = cz_pool.submit(_cztor_sources, cz_url, imdb_id, season, episode) if cz_pool else None
+    ws_error = None
     try:
         files = _search_all(ws, queries, use_cache=not manual, refresh=refresh)
     except WebshareError as exc:
-        progress.close()
-        notify("Webshare: %s" % exc)
-        return _fail(handle)
+        ws_error, files = exc, []
+    cz_found, cz_error = cz_future.result() if cz_future else ([], None)
+    if cz_pool:
+        cz_pool.shutdown(wait=False)
     progress.close()
 
-    found = src.select_sources(files, match_titles, year, season, episode,
-                               quality_mode=s_int("quality_mode", 0),
-                               big_gb=s_int("big_size_gb", 40))
+    qmode, big = s_int("quality_mode", 0), s_int("big_size_gb", 40)
+    ws_found = src.select_sources(files, match_titles, year, season, episode,
+                                  quality_mode=qmode, big_gb=big)
+    found = src.merge_sources([ws_found, cz_found], qmode, year, big)
     if not found:
-        notify("Na Webshare sa nenašiel vhodný súbor")
+        if ws_error:
+            notify("Webshare: %s" % ws_error)
+        elif cz_error:
+            notify("CZtor: %s" % cz_error)
+        else:
+            notify("Na Webshare ani CZtor sa nenašiel vhodný súbor" if cz_url
+                   else "Na Webshare sa nenašiel vhodný súbor")
         return _fail(handle)
+    if cz_error:
+        notify("CZtor: %s" % cz_error)
 
     g = _pick(found, auto_like, heading)
     if g is None:
@@ -213,9 +245,16 @@ def play(handle, params):
     if offset is None:
         return _fail(handle)
 
-    link = file_link(ws, g["ident"])
-    if not link:
-        return _fail(handle)
+    if g.get("provider") == "cztor":
+        link = g["url"]
+    else:
+        if not ws.token:
+            ws = ensure_login()
+            if ws is None:
+                return _fail(handle)
+        link = file_link(ws, g["ident"])
+        if not link:
+            return _fail(handle)
 
     li = xbmcgui.ListItem(path=link, offscreen=True)
     tag = li.getVideoInfoTag()

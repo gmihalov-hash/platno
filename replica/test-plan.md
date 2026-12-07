@@ -1,4 +1,4 @@
-# Testovací plán Plátno 0.2.1
+# Testovací plán Plátno 0.3.0
 
 Plátno nemá `replica/recon.md`, toky F01 až F12 sú odvodené z kódu (`routes.py`, `player.py`, `service.py`).
 Automatické testy bežia v `tests/e2e/` cez pytest s náhradou modulov Kodi (`kodi_stub.py`)
@@ -173,3 +173,37 @@ sú vynechané: dve karty naraz, dvojklik na odoslanie, tlačidlo späť počas 
 | F12-E1 | Chýbajúce nastavenie použije predvolenú hodnotu | A |
 | F12-M1 | Aktualizácia 0.2.0 → 0.2.1 z repozitára v Kodi | M |
 | F12-M2 | Inštalácia od nuly podľa README | M |
+
+## F13 CZtor (osobný odkaz pre Stremio)
+
+| ID | Prípad | Stav |
+|---|---|---|
+| F13-H1 | Spoločný zoznam WS + CZtor so značkou zdroja, prehratie CZtor bez prihlásenia na Webshare, hlavičky v adrese | A |
+| F13-H2 | Epizóda: `/stream/series/<imdb>:<s>:<e>.json` | A |
+| F13-H3 | Výber WS zdroja bez tokenu ponúkne prihlásenie | A |
+| F13-E1 | CZtor 403: hláška, Webshare zdroje sa ukážu | A |
+| F13-E2 | Nič na WS ani CZtor | A |
+| F13-E3 | Webshare zlyhá, CZtor funguje | A |
+| F13-E4 | Titul bez IMDb id: len Webshare, bez značky zdroja | A |
+| F13-E5 | Ručné hľadanie CZtor nevolá | A |
+| F13-E6 | Overiť odkaz CZtor: chýba, platný, neplatný | A |
+| F13-E7 | Automatická ďalšia epizóda drží jazyk aj pri CZtor | A |
+| F13-U | Prevod odkazu, cesty, chyby 401/403/429/500, filtrovanie torrentov a externých odkazov, prevod streamu, zlúčenie | A (`tests/test_cztor.py`) |
+| F13-M1 | Skutočný osobný odkaz z cztor.com: Overiť odkaz CZtor, film, epizóda | M |
+| F13-M2 | Prehratie CZtor streamu na TV (hlavičky, seek, 4K) | M |
+
+## F14 Nastavenie z mobilu
+
+| ID | Prípad | Stav |
+|---|---|---|
+| F14-H1 | Formulár uloží Webshare token, odkaz CZtor, TMDB kľúč; heslo sa neuloží | A |
+| F14-H2 | Okno s QR kódom a adresou, po zatvorení sa server zastaví a QR súbor zmaže | A |
+| F14-E1 | Nesprávne heslo ponechá starý token | A |
+| F14-E2 | Neplatný odkaz CZtor sa neuloží | A |
+| F14-E3 | Odstránenie odkazu CZtor | A |
+| F14-E4 | Prázdny formulár | A |
+| F14-E5 | Heslo bez používateľa | A |
+| F14-E6 | TV bez IP adresy v sieti | A |
+| F14-U | Server: bez kľúča 404, escapovanie, uloženie v hlavnom vlákne, chyba pri ukladaní, limit 16 kB, náhradný port, PNG QR | A (`tests/test_remote_setup.py`) |
+| F14-M1 | QR na TV naskenovaný iPhonom, formulár v Safari, okno sa po uložení zavrie | M |
+| F14-M2 | Čitateľnosť okna s QR v skine Nimbus | M |
