@@ -22,37 +22,51 @@ FIELDS = ("ws_username", "ws_password", "cztor_url", "cztor_clear", "tmdb_api_ke
 PAGE = """<!DOCTYPE html>
 <html lang="sk"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>Plátno – nastavenie</title>
 <style>
-body{{font-family:system-ui,sans-serif;margin:0;padding:16px;background:#f4f4f2;color:#1a1a1a}}
-main{{max-width:520px;margin:auto}}
-h1{{font-size:22px;font-weight:500}}
-fieldset{{border:1px solid #ccc;border-radius:10px;margin:0 0 16px;padding:12px 14px;background:#fff}}
-legend{{font-weight:500;padding:0 6px}}
-label{{display:block;font-size:14px;margin:10px 0 4px;color:#444}}
-input[type=text],input[type=password],textarea{{width:100%;box-sizing:border-box;font-size:16px;
-padding:10px;border:1px solid #bbb;border-radius:8px}}
-textarea{{height:84px}}
-small{{color:#666;display:block;margin-top:6px}}
-button{{width:100%;font-size:17px;padding:12px;border:0;border-radius:10px;background:#1a1a1a;color:#fff}}
-.msg{{padding:10px 12px;border-radius:8px;margin:0 0 10px}}
-.ok{{background:#e3f1df}} .err{{background:#f8e1e1}}
+body{{margin:0;padding:28px 20px 36px;background:#0E0F13;color:#F2EFE8;
+font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}}
+main{{max-width:520px;margin:auto;display:flex;flex-direction:column;gap:18px}}
+.brand{{display:flex;align-items:center;gap:10px;font-weight:700;font-size:24px}}
+h1{{margin:0;font-size:30px;line-height:1.1;font-weight:700}}
+form{{display:flex;flex-direction:column;gap:16px}}
+fieldset{{margin:0;border:0;border-radius:16px;background:#16181E;padding:18px 16px;
+display:flex;flex-direction:column;gap:8px}}
+legend{{float:left;padding:0;margin-bottom:6px;font-weight:600;font-size:17px}}
+label{{clear:both;font-size:14px;color:#A9A59C}}
+label.check{{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:#F2EFE8}}
+input[type=text],input[type=password],textarea{{box-sizing:border-box;width:100%;border-radius:10px;
+border:1px solid #2E3038;background:#0E0F13;color:#F2EFE8;font:inherit;font-size:16px;padding:12px 14px}}
+input[type=checkbox]{{width:22px;height:22px;accent-color:#E8A33D}}
+textarea{{height:92px;resize:vertical}}
+::placeholder{{color:#77746D}}
+small{{font-size:13px;line-height:1.4;color:#A9A59C}}
+button{{height:56px;border:0;border-radius:14px;background:#E8A33D;color:#0E0F13;font:inherit;
+font-size:18px;font-weight:600}}
+.msg{{margin:0;padding:12px 14px;border-radius:12px;font-size:15px;line-height:1.4}}
+.ok{{background:#1F3322;color:#B8E2B0}} .err{{background:#3A1E1E;color:#F2B8B8}}
+.foot{{text-align:center}}
 </style></head><body><main>
-<h1>Plátno – nastavenie z mobilu</h1>
+<div class="brand"><svg width="32" height="32" viewBox="0 0 44 44" aria-hidden="true">
+<rect x="2" y="8" width="40" height="28" rx="4" fill="none" stroke="#E8A33D" stroke-width="3"/>
+<path d="M8 40h28" stroke="#E8A33D" stroke-width="3" stroke-linecap="round"/>
+<path d="M18 16l10 6-10 6z" fill="#E8A33D"/></svg>Plátno</div>
+<h1>Nastavenie z mobilu</h1>
 {messages}
 <form method="post">
 <fieldset><legend>Webshare</legend>
 <label for="u">Používateľ alebo e-mail</label>
 <input type="text" id="u" name="ws_username" value="{ws_username}" autocomplete="username">
 <label for="p">Heslo</label>
-<input type="password" id="p" name="ws_password" autocomplete="current-password">
-<small>Heslo sa neukladá. Plátno sa prihlási a uloží len token. Prázdne heslo = prihlásenie bez zmeny.</small>
+<input type="password" id="p" name="ws_password" placeholder="Prázdne = bez zmeny" autocomplete="current-password">
+<small>Heslo sa neukladá. Plátno sa prihlási a uloží len token.</small>
 </fieldset>
 <fieldset><legend>CZtor</legend>
 <label for="c">Osobný odkaz pre Stremio/Nuvio z účtu na cztor.com</label>
 <textarea id="c" name="cztor_url" placeholder="https://…/manifest.json" autocomplete="off"></textarea>
 <small>{cztor_state}</small>
-<label><input type="checkbox" name="cztor_clear" value="1"> Odstrániť uložený odkaz</label>
+<label class="check"><input type="checkbox" name="cztor_clear" value="1">Odstrániť uložený odkaz</label>
 </fieldset>
 <fieldset><legend>TMDB</legend>
 <label for="t">Vlastný API kľúč (voliteľné)</label>
@@ -60,13 +74,15 @@ button{{width:100%;font-size:17px;padding:12px;border:0;border-radius:10px;backg
 <small>{tmdb_state}</small>
 </fieldset>
 <button type="submit">Uložiť do Plátna</button>
-</form></main></body></html>
+</form>
+<small class="foot">Stránka funguje len kým je na TV otvorené okno s QR kódom.</small>
+</main></body></html>
 """
 
 
 def render(state, messages=()):
     """HTML formulára. state: ws_username, cztor_set, tmdb_set; messages: [(ok, text)]."""
-    msgs = "".join('<p class="msg %s">%s</p>' % ("ok" if ok else "err", html.escape(t))
+    msgs = "".join('<p class="msg %s" role="status">%s</p>' % ("ok" if ok else "err", html.escape(t))
                    for ok, t in messages)
     return PAGE.format(
         messages=msgs,
@@ -74,7 +90,7 @@ def render(state, messages=()):
         cztor_state="Odkaz je uložený. Nový odkaz ho nahradí." if state.get("cztor_set")
         else "Odkaz zatiaľ nie je uložený.",
         tmdb_state="Vlastný kľúč je uložený." if state.get("tmdb_set")
-        else "Použije sa kľúč zabudovaný v doplnku.",
+        else "Bez kľúča sa použije kľúč zabudovaný v doplnku.",
     )
 
 

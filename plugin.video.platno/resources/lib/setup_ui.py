@@ -10,6 +10,9 @@ from .kodiutils import NAME, PROFILE, get_webshare, notify, s_str, set_str, log
 from .remote_setup import SetupServer
 
 TIMEOUT = 10 * 60
+# farby z návrhu Plátno (AARRGGBB)
+INK, PANEL, AMBER = "0xFF0E0F13", "0xFF16181E", "0xFFE8A33D"
+TEXT, MUTED = "0xFFF2EFE8", "0xFFA9A59C"
 ACTION_CLOSE = (9, 10, 92, 110, 216, 247, 257, 275, 61467, 61448)
 _WHITE_PNG = (b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00"
               b"\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\xff\xff?\x00\x05\xfe\x02\xfe\xa75\x81"
@@ -65,24 +68,39 @@ def apply(fields):
 
 
 class QRWindow(xbmcgui.WindowDialog):
+    """Okno podľa návrhu „TV · Nastavenie z mobilu“ (súradnice Kodi 1280×720)."""
+
     def __init__(self, qr_path, url):
         xbmcgui.WindowDialog.__init__(self)
         self.closed = False
-        bg = os.path.join(PROFILE, "setup_bg.png")
-        if not os.path.exists(bg):
-            with open(bg, "wb") as fh:
+        px = os.path.join(PROFILE, "setup_bg.png")
+        if not os.path.exists(px):
+            with open(px, "wb") as fh:
                 fh.write(_WHITE_PNG)
-        self.addControl(xbmcgui.ControlImage(0, 0, 1280, 720, bg, colorDiffuse="0xF0101114"))
-        self.addControl(xbmcgui.ControlImage(80, 160, 400, 400, qr_path))
-        self.addControl(xbmcgui.ControlLabel(540, 160, 680, 50, "Nastavenie Plátna z mobilu",
-                                             font="font30", textColor="0xFFFFFFFF"))
-        text = ("1. Mobil pripoj do rovnakej Wi-Fi ako TV.\n"
-                "2. Naskenuj QR kód fotoaparátom.\n"
-                "3. Vyplň Webshare, odkaz CZtor alebo TMDB kľúč a ulož.\n\n"
-                "Adresa: %s\n\nOkno sa zavrie po uložení alebo tlačidlom Späť." % url)
-        box = xbmcgui.ControlTextBox(540, 230, 680, 330, font="font13", textColor="0xFFDDDDDD")
-        self.addControl(box)
-        box.setText(text)
+
+        def box(x, y, w, h, color):
+            self.addControl(xbmcgui.ControlImage(x, y, w, h, px, colorDiffuse=color))
+
+        def label(x, y, w, h, text, font, color):
+            self.addControl(xbmcgui.ControlLabel(x, y, w, h, text, font=font, textColor=color))
+
+        box(0, 0, 1280, 720, INK)
+        box(86, 136, 354, 354, AMBER)                       # jantárový rámik
+        box(90, 140, 346, 346, "0xFFFFFFFF")
+        self.addControl(xbmcgui.ControlImage(103, 153, 320, 320, qr_path))
+        label(90, 506, 346, 30, "Kód platí %d minút" % (TIMEOUT // 60), "font12", MUTED)
+
+        label(530, 130, 660, 26, "NASTAVENIA · ÚČET", "font12", AMBER)
+        label(530, 160, 660, 60, "Nastav Plátno z mobilu", "font30", TEXT)
+        steps = xbmcgui.ControlTextBox(530, 236, 660, 150, font="font13", textColor=TEXT)
+        self.addControl(steps)
+        steps.setText("1   Pripoj mobil do rovnakej Wi-Fi ako TV.\n"
+                      "2   Naskenuj QR kód fotoaparátom.\n"
+                      "3   Vyplň Webshare, odkaz CZtor alebo TMDB kľúč a ulož.")
+        box(530, 400, 660, 74, PANEL)
+        label(548, 408, 630, 24, "Alebo otvor v prehliadači", "font12", MUTED)
+        label(548, 434, 630, 34, url, "font13", TEXT)
+        label(530, 496, 660, 30, "Okno sa zavrie po uložení. Tlačidlo Späť ho zavrie hneď.", "font12", MUTED)
 
     def onAction(self, action):
         if action.getId() in ACTION_CLOSE:

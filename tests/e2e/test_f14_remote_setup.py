@@ -55,8 +55,9 @@ def test_F14_H2_window_with_qr_opens_and_cleans_up(env):
     win = env.kodi.windows[-1]
     qr = [c for c in win.controls if c.args and str(c.args[-1]).endswith("setup_qr.png")]
     assert qr, "QR obrázok chýba v okne"
-    text = [c.text for c in win.controls if c.text][0]
-    assert "http://192.168.1.20:715" in text
+    labels = [str(a) for c in win.controls for a in c.args if isinstance(a, str)]
+    assert any(a.startswith("http://192.168.1.20:715") for a in labels)
+    assert any("Kód platí 10 minút" == a for a in labels)
     assert win.shown is False and not os.path.exists(qr[0].args[-1])
 
 
