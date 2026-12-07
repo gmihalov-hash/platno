@@ -618,15 +618,10 @@ def ws_search(params):
 
 
 def ws_play(params):
-    from .player import ensure_login
-    from .webshare import WebshareError
+    from .player import ensure_login, file_link
     ws = ensure_login()
-    if ws is None:
-        return xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
-    try:
-        link = ws.file_link(params["ident"])
-    except WebshareError as exc:
-        notify("Webshare: %s" % exc)
+    link = file_link(ws, params["ident"]) if ws is not None else None
+    if not link:
         return xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
     xbmcplugin.setResolvedUrl(HANDLE, True, xbmcgui.ListItem(path=link))
 
@@ -808,7 +803,16 @@ def watched(params):
     season = int(params["season"]) if params.get("season") else None
     episode = int(params["episode"]) if params.get("episode") else None
     meta = json.loads(params["meta"]) if params.get("meta") else None
-    get_db().set_watched(media, int(params["tmdb"]), season, episode, params.get("value") == "1", meta)
+    tmdb_id = int(params["tmdb"])
+    value = params.get("value") == "1"
+    db = get_db()
+    db.set_watched(media, tmdb_id, season, episode, value, meta)
+    if media == "episode" and value:
+        # ak je to epizóda ponúkaná v Pokračovať, posuň ju na nasledujúcu
+        cur = next((n for n in db.nextup(1000) if n["tmdb"] == tmdb_id), None)
+        if cur and (cur["season"], cur["episode"]) == (season, episode):
+            from .nextup import advance
+            advance(tmdb_id, season, episode)
     xbmc.executebuiltin("Container.Refresh")
 
 

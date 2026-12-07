@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.platno" name="Plátno" version="0.2.0" provider-name="Plátno">
+<addon id="plugin.video.platno" name="Plátno" version="0.2.1" provider-name="Plátno">
   <requires>
     <import addon="xbmc.python" version="3.0.1"/>
     <import addon="script.module.requests" version="2.22.0"/>
@@ -17,7 +17,7 @@
     <disclaimer lang="en_GB">The add-on neither hosts nor indexes content. The user is responsible for what they play.</disclaimer>
     <platform>all</platform>
     <license>GPL-3.0-only</license>
-    <news>0.2.0: presnejšie párovanie súborov (aj s preklepmi), rozlíšenie CZ a SK dabingu a titulkov, pamäť výsledkov Webshare na 7 dní, „Hľadať znova“, veľké 4K súbory nižšie v zozname bez potvrdzovania. 0.1.0: prvá verzia</news>
+    <news>0.2.1: pri výpadku Webshare sa zobrazí chyba spojenia namiesto „nenašiel sa súbor“; priame hľadanie na Webshare po vypršaní prihlásenia ponúkne nové prihlásenie; epizóda označená ako videná v Pokračovať sa posunie na ďalšiu. 0.2.0: presnejšie párovanie súborov (aj s preklepmi), rozlíšenie CZ a SK dabingu a titulkov, pamäť výsledkov Webshare na 7 dní, „Hľadať znova“, veľké 4K súbory nižšie v zozname bez potvrdzovania. 0.1.0: prvá verzia</news>
     <assets>
       <icon>resources/media/icon.png</icon>
       <fanart>resources/media/fanart.jpg</fanart>

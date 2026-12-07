@@ -74,17 +74,21 @@ def _search_all(ws, queries, use_cache=False, refresh=False):
 
     def one(q):
         try:
-            return q, ws.search(q, limit=100), True
+            return q, ws.search(q, limit=100), None
         except WebshareError as exc:
             log("Hľadanie '%s' zlyhalo: %s" % (q, exc))
-            return q, [], False
+            return q, [], exc
 
     if todo:
         with ThreadPoolExecutor(max_workers=min(4, len(todo))) as pool:
             results = list(pool.map(one, todo))
-        for q, res, ok in results:
+        errors = [err for _, _, err in results if err is not None]
+        if errors and len(errors) == len(results) and not files:
+            # všetky dotazy zlyhali (výpadok, chyba servera): nehlásiť „nenašiel sa súbor“
+            raise errors[0]
+        for q, res, err in results:
             files.extend(res)
-            if db is not None and ok:
+            if db is not None and err is None:
                 db.cache_set("ws:" + q, res, WS_CACHE_TTL)
     return files
 
@@ -99,6 +103,33 @@ def _pick(sources, auto_like=None, title=""):
     idx = xbmcgui.Dialog().select("%s: vyber zdroj (%d)" % (title or NAME, len(sources)),
                                   items, useDetails=True)
     return sources[idx] if idx >= 0 else None
+
+
+def file_link(ws, ident):
+    """Odkaz na súbor. Pri neplatnom tokene ponúkne nové prihlásenie a skúsi to znova.
+
+    Vráti odkaz alebo None (chyba už bola oznámená)."""
+    try:
+        return ws.file_link(ident)
+    except WebshareError as exc:
+        # neplatný token sa prejaví až tu; over účet a prípadne sa prihlás znova
+        try:
+            ws.user_data()
+            notify("Webshare: %s" % exc)
+            return None
+        except AuthError:
+            set_str("ws_token", "")
+            ws = ensure_login(force=True)
+            if ws is None:
+                return None
+            try:
+                return ws.file_link(ident)
+            except WebshareError as exc2:
+                notify("Webshare: %s" % exc2)
+                return None
+        except WebshareError:
+            notify("Webshare: %s" % exc)
+            return None
 
 
 def _resume_offset(key):
@@ -182,27 +213,9 @@ def play(handle, params):
     if offset is None:
         return _fail(handle)
 
-    try:
-        link = ws.file_link(g["ident"])
-    except WebshareError as exc:
-        # neplatný token sa prejaví až tu; over účet a prípadne sa prihlás znova
-        try:
-            ws.user_data()
-            notify("Webshare: %s" % exc)
-            return _fail(handle)
-        except AuthError:
-            set_str("ws_token", "")
-            ws = ensure_login(force=True)
-            if ws is None:
-                return _fail(handle)
-            try:
-                link = ws.file_link(g["ident"])
-            except WebshareError as exc2:
-                notify("Webshare: %s" % exc2)
-                return _fail(handle)
-        except WebshareError:
-            notify("Webshare: %s" % exc)
-            return _fail(handle)
+    link = file_link(ws, g["ident"])
+    if not link:
+        return _fail(handle)
 
     li = xbmcgui.ListItem(path=link, offscreen=True)
     tag = li.getVideoInfoTag()
