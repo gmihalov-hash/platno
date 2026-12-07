@@ -10,7 +10,7 @@ from . import kodi_stub
 from .fakenet import FakeNet
 
 KODI_MODULES = ("resources.lib.kodiutils", "resources.lib.ui", "resources.lib.routes",
-                "resources.lib.player", "resources.lib.nextup", "resources.lib.setup_ui", "service")
+                "resources.lib.player", "resources.lib.nextup", "resources.lib.setup_ui", "resources.lib.service", "service")
 
 DEFAULT_SETTINGS = {
     "tmdb_api_key": "testkey", "quality_mode": 0, "big_size_gb": 40, "cache_hours": 6,
@@ -96,7 +96,7 @@ def env(monkeypatch, tmp_path):
     mods = {"kodiutils": importlib.import_module("resources.lib.kodiutils")}
     routes = importlib.import_module("resources.lib.routes")
     mods["player"] = importlib.import_module("resources.lib.player")
-    mods["service"] = importlib.import_module("service")
+    mods["service"] = importlib.import_module("resources.lib.service")
     e = Env(kodi, net, routes, mods)
     yield e
     db = mods["kodiutils"]._DB

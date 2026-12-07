@@ -26,3 +26,12 @@ def test_F12_H3_service_starts_and_purges(env):
 def test_F12_E1_settings_int_missing_uses_default(env):
     del env.kodi.settings["big_size_gb"]
     assert env.mods["kodiutils"].s_int("big_size_gb", 40) == 40
+
+
+def test_F12_H4_service_entry_point_runs(env):
+    """service.py, ako ho spúšťa Kodi (__main__), naštartuje službu a skončí pri ukončení Kodi."""
+    import os
+    import runpy
+    path = os.path.join(os.path.dirname(env.mods["kodiutils"].__file__), "..", "..", "service.py")
+    runpy.run_path(os.path.abspath(path), run_name="__main__")
+    assert "Služba ukončená" in " ".join(env.kodi.events("log"))

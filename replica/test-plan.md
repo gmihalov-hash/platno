@@ -1,4 +1,4 @@
-# Testovací plán Plátno 0.3.0
+# Testovací plán Plátno 0.3.2
 
 Plátno nemá `replica/recon.md`, toky F01 až F12 sú odvodené z kódu (`routes.py`, `player.py`, `service.py`).
 Automatické testy bežia v `tests/e2e/` cez pytest s náhradou modulov Kodi (`kodi_stub.py`)
@@ -171,6 +171,7 @@ sú vynechané: dve karty naraz, dvojklik na odoslanie, tlačidlo späť počas 
 | F12-H2 | Nastavenia sa otvoria | A |
 | F12-H3 | Služba pri štarte vyčistí expirovanú cache | A |
 | F12-E1 | Chýbajúce nastavenie použije predvolenú hodnotu | A |
+| F12-H4 | `service.py` spustený ako `__main__` naštartuje a ukončí službu | A |
 | F12-M1 | Aktualizácia 0.2.0 → 0.2.1 z repozitára v Kodi | M |
 | F12-M2 | Inštalácia od nuly podľa README | M |
 
@@ -207,3 +208,18 @@ sú vynechané: dve karty naraz, dvojklik na odoslanie, tlačidlo späť počas 
 | F14-U | Server: bez kľúča 404, escapovanie, uloženie v hlavnom vlákne, chyba pri ukladaní, limit 16 kB, náhradný port, PNG QR | A (`tests/test_remote_setup.py`) |
 | F14-M1 | QR na TV naskenovaný iPhonom, formulár v Safari, okno sa po uložení zavrie | M |
 | F14-M2 | Čitateľnosť okna s QR v skine Nimbus | M |
+
+## F15 Balík doplnku
+
+| ID | Prípad | Stav |
+|---|---|---|
+| F15-1 | Čísla textov v `strings.po` sú jedinečné (sk_sk, en_gb) | A, chyba B04 |
+| F15-2 | Každý popis v `settings.xml` má text v oboch jazykoch | A |
+| F15-3 | Každé tlačidlo v nastaveniach má akciu v `ROUTES` | A |
+| F15-4 | Nastavenia čítané v kóde existujú v `settings.xml` | A |
+| F15-5 | Každý interný odkaz `action=` má akciu | A |
+| F15-6 | Ikona a fanart existujú | A |
+| F15-7 | `xbmc.service` bez atribútu `start` (schéma Kodi 21) | A, chyba B05 |
+| F15-8 | `main.py` a `service.py` najviac 15 riadkov | A, chyba B06 |
+| F15-9 | `kodi-addon-checker --branch omega` na zostavenom zipe: bez chýb a varovaní | ručne v pracovnom prostredí, bez siete (oficiálne repozitáre nahradené prázdnymi, kontrola URL vypnutá) |
+| F15-10 | Celá sada testov spustená proti rozbalenému zipu, nie proti zdrojákom | ručne, 184/184 |

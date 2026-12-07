@@ -31,10 +31,6 @@ msgid "Check account and VIP"
 msgstr ""
 
 msgctxt "#30006"
-msgid "Password is never stored, only the session token."
-msgstr ""
-
-msgctxt "#30006"
 msgid "CZtor personal link for Stremio/Nuvio"
 msgstr ""
 

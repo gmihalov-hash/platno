@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.platno" name="Plátno" version="0.3.1" provider-name="Plátno">
+<addon id="plugin.video.platno" name="Plátno" version="0.3.2" provider-name="Plátno">
   <requires>
     <import addon="xbmc.python" version="3.0.1"/>
     <import addon="script.module.requests" version="2.22.0"/>
@@ -7,7 +7,7 @@
   <extension point="xbmc.python.pluginsource" library="main.py">
     <provides>video</provides>
   </extension>
-  <extension point="xbmc.service" library="service.py" start="login"/>
+  <extension point="xbmc.service" library="service.py"/>
   <extension point="xbmc.addon.metadata">
     <summary lang="sk_SK">Filmy a seriály z TMDB, prehrávanie cez tvoj Webshare účet</summary>
     <summary lang="en_GB">Movies and TV shows from TMDB, played through your own Webshare account</summary>
@@ -17,7 +17,7 @@
     <disclaimer lang="en_GB">The add-on neither hosts nor indexes content. The user is responsible for what they play.</disclaimer>
     <platform>all</platform>
     <license>GPL-3.0-only</license>
-    <news>0.3.1: nová ikona a fanart, tmavé okno s QR kódom a formulár v mobile podľa návrhu. 0.3.0: CZtor ako druhý zdroj cez osobný odkaz pre Stremio/Nuvio, zdroje z Webshare a CZtor v jednom zozname; nastavenie z mobilu cez QR kód (Webshare, CZtor, TMDB). 0.2.1: pri výpadku Webshare sa zobrazí chyba spojenia namiesto „nenašiel sa súbor“; priame hľadanie na Webshare po vypršaní prihlásenia ponúkne nové prihlásenie; epizóda označená ako videná v Pokračovať sa posunie na ďalšiu. 0.2.0: presnejšie párovanie súborov (aj s preklepmi), rozlíšenie CZ a SK dabingu a titulkov, pamäť výsledkov Webshare na 7 dní, „Hľadať znova“, veľké 4K súbory nižšie v zozname bez potvrdzovania. 0.1.0: prvá verzia</news>
+    <news>0.3.2: opravený popis poľa CZtor v nastaveniach, doplnok prejde kontrolou kodi-addon-checker pre Kodi 21. 0.3.1: nová ikona a fanart, tmavé okno s QR kódom a formulár v mobile podľa návrhu. 0.3.0: CZtor ako druhý zdroj cez osobný odkaz pre Stremio/Nuvio, zdroje z Webshare a CZtor v jednom zozname; nastavenie z mobilu cez QR kód (Webshare, CZtor, TMDB). 0.2.1: pri výpadku Webshare sa zobrazí chyba spojenia namiesto „nenašiel sa súbor“; priame hľadanie na Webshare po vypršaní prihlásenia ponúkne nové prihlásenie; epizóda označená ako videná v Pokračovať sa posunie na ďalšiu. 0.2.0: presnejšie párovanie súborov (aj s preklepmi), rozlíšenie CZ a SK dabingu a titulkov, pamäť výsledkov Webshare na 7 dní, „Hľadať znova“, veľké 4K súbory nižšie v zozname bez potvrdzovania. 0.1.0: prvá verzia</news>
     <assets>
       <icon>resources/media/icon.png</icon>
       <fanart>resources/media/fanart.jpg</fanart>

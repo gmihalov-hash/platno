@@ -34,6 +34,29 @@ Všetky chyby sú reprodukované automatickým testom, ktorý pred opravou zlyha
 - **Oprava:** `watched` posunie ponúkanú epizódu cez `nextup.advance()`; logika ďalšej epizódy
   je presunutá zo služby do `resources/lib/nextup.py`. Commit `2223c57`.
 
+## B04 · S3 · Pole CZtor v nastaveniach môže mať nesprávny popis
+
+- **Kroky:** Nastavenia → Účet → skupina CZtor.
+- **Očakávané:** „CZtor – osobný odkaz pre Stremio/Nuvio“.
+- **Skutočné:** text `#30006` bol v `strings.po` dvakrát (starý nepoužívaný „Heslo sa neukladá…“ a nový pre CZtor).
+  Ktorý z nich Kodi zobrazí, som na TV neoveroval.
+- **Dôkaz:** `tests/test_resources.py::test_string_ids_unique` (pred opravou: duplicitné `['30006']` v sk_sk aj en_gb).
+- **Oprava:** odstránený starý nepoužívaný text. Verzia 0.3.2.
+
+## B05 · S4 · addon.xml neprejde schémou kodi-addon-checker pre Kodi 21
+
+- **Kroky:** `kodi-addon-checker --branch omega` na zostavenom zipe.
+- **Skutočné:** `ERROR: Schema validation failed for the following points: xbmc.service` (atribút `start="login"`).
+- **Dôkaz:** `tests/test_resources.py::test_service_extension_matches_kodi21_schema`.
+- **Oprava:** atribút odstránený; služba sa spúšťa pri prihlásení, čo je predvolené. Verzia 0.3.2.
+
+## B06 · S4 · service.py má 103 riadkov, pravidlo repozitára Kodi povoľuje 15
+
+- **Dôkaz:** `WARN: Complex entry point. Check: service.py | Counted lines: 103 | Lines allowed: 15`,
+  `tests/test_resources.py::test_entry_points_are_short`.
+- **Oprava:** logika presunutá do `resources/lib/service.py`, `service.py` ju len spustí. Overené testom
+  `test_F12_H4_service_entry_point_runs`. Verzia 0.3.2.
+
 ## Na overenie (nereprodukované)
 
 - **CZtor:** tvar odpovede osobného odkazu som nemal ako overiť (bez účtu). Plátno predpokladá štandardný
