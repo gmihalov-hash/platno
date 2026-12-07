@@ -54,24 +54,8 @@ msgctxt "#30014"
 msgid "Hide 4K"
 msgstr ""
 
-msgctxt "#30015"
-msgid "Preferred language"
-msgstr ""
-
-msgctxt "#30016"
-msgid "CZ/SK dubbing, then subtitles"
-msgstr ""
-
-msgctxt "#30017"
-msgid "CZ/SK subtitles, then dubbing"
-msgstr ""
-
-msgctxt "#30018"
-msgid "Original"
-msgstr ""
-
 msgctxt "#30019"
-msgid "Warn for 4K files larger than (GB, 0 = never)"
+msgid "Move 4K files larger than (GB, 0 = never) down the list"
 msgstr ""
 
 msgctxt "#30020"

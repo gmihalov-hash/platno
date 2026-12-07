@@ -54,25 +54,9 @@ msgctxt "#30014"
 msgid "Hide 4K"
 msgstr "Skryť 4K"
 
-msgctxt "#30015"
-msgid "Preferred language"
-msgstr "Preferovaný jazyk"
-
-msgctxt "#30016"
-msgid "CZ/SK dubbing, then subtitles"
-msgstr "Dabing CZ/SK, potom titulky"
-
-msgctxt "#30017"
-msgid "CZ/SK subtitles, then dubbing"
-msgstr "Titulky CZ/SK, potom dabing"
-
-msgctxt "#30018"
-msgid "Original"
-msgstr "Originál"
-
 msgctxt "#30019"
-msgid "Warn for 4K files larger than (GB, 0 = never)"
-msgstr "Varovať pri 4K súbore väčšom ako (GB, 0 = nikdy)"
+msgid "Move 4K files larger than (GB, 0 = never) down the list"
+msgstr "Posunúť nižšie v zozname 4K súbory väčšie ako (GB, 0 = nikdy)"
 
 msgctxt "#30020"
 msgid "Playback"

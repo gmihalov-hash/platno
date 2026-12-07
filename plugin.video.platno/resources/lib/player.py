@@ -56,18 +56,36 @@ def login_dialog():
     return True
 
 
-def _search_all(ws, queries):
+WS_CACHE_TTL = 7 * 24 * 3600   # výsledky hľadania na Webshare sa pamätajú 7 dní
+
+
+def _search_all(ws, queries, use_cache=False, refresh=False):
+    """Spustí dotazy paralelne. S use_cache berie a ukladá výsledky do cache;
+    refresh cache obíde a uloží čerstvé výsledky."""
+    db = get_db() if use_cache else None
+    files = []
+    todo = []
+    for q in queries:
+        hit = None if (db is None or refresh) else db.cache_get("ws:" + q)
+        if hit is None:
+            todo.append(q)
+        else:
+            files.extend(hit)
+
     def one(q):
         try:
-            return ws.search(q, limit=100)
+            return q, ws.search(q, limit=100), True
         except WebshareError as exc:
             log("Hľadanie '%s' zlyhalo: %s" % (q, exc))
-            return []
-    with ThreadPoolExecutor(max_workers=min(4, max(1, len(queries)))) as pool:
-        results = list(pool.map(one, queries))
-    files = []
-    for r in results:
-        files.extend(r)
+            return q, [], False
+
+    if todo:
+        with ThreadPoolExecutor(max_workers=min(4, len(todo))) as pool:
+            results = list(pool.map(one, todo))
+        for q, res, ok in results:
+            files.extend(res)
+            if db is not None and ok:
+                db.cache_set("ws:" + q, res, WS_CACHE_TTL)
     return files
 
 
@@ -81,15 +99,6 @@ def _pick(sources, auto_like=None, title=""):
     idx = xbmcgui.Dialog().select("%s: vyber zdroj (%d)" % (title or NAME, len(sources)),
                                   items, useDetails=True)
     return sources[idx] if idx >= 0 else None
-
-
-def _confirm_size(g):
-    limit_gb = s_int("warn_size_gb", 30)
-    if g["quality"] == 2160 and limit_gb and g["size"] > limit_gb * 1024 ** 3:
-        return xbmcgui.Dialog().yesno(
-            NAME, "Súbor má %s. Na Wi-Fi a TV s 2 GB RAM sa môže pri prehrávaní zasekávať.\n"
-                  "Pokračovať?" % src.human_size(g["size"]), nolabel="Späť", yeslabel="Prehrať")
-    return True
 
 
 def _resume_offset(key):
@@ -111,6 +120,7 @@ def play(handle, params):
     season = int(params["season"]) if params.get("season") else None
     episode = int(params["episode"]) if params.get("episode") else None
     manual = params.get("manual") == "1"
+    refresh = params.get("refresh") == "1"
     auto_like = json.loads(params["like"]) if params.get("like") else None
 
     try:
@@ -143,13 +153,13 @@ def play(handle, params):
         queries = [q]
         match_titles = [q]
     else:
-        queries = src.search_queries(titles, season, episode)
+        queries = src.search_queries(titles, season, episode, year)
         match_titles = titles
 
     progress = xbmcgui.DialogProgressBG()
     progress.create(NAME, "Hľadám na Webshare…")
     try:
-        files = _search_all(ws, queries)
+        files = _search_all(ws, queries, use_cache=not manual, refresh=refresh)
     except WebshareError as exc:
         progress.close()
         notify("Webshare: %s" % exc)
@@ -158,13 +168,13 @@ def play(handle, params):
 
     found = src.select_sources(files, match_titles, year, season, episode,
                                quality_mode=s_int("quality_mode", 0),
-                               lang_mode=s_int("lang_mode", 0))
+                               big_gb=s_int("big_size_gb", 40))
     if not found:
         notify("Na Webshare sa nenašiel vhodný súbor")
         return _fail(handle)
 
     g = _pick(found, auto_like, heading)
-    if g is None or not (auto_like or _confirm_size(g)):
+    if g is None:
         return _fail(handle)
 
     key = item_key(media, tmdb_id, season, episode)

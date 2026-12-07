@@ -68,6 +68,8 @@ def _menu(media, tmdb_id, meta, is_fav, extra=None):
     items.append(("Podobné tituly",
                   "Container.Update(%s)" % build_url(action="recommend", media=media, tmdb=tmdb_id)))
     if media == "movie":
+        items.append(("Hľadať znova",
+                      "PlayMedia(%s)" % build_url(action="play", media="movie", tmdb=tmdb_id, refresh=1)))
         items.append(("Vybrať zdroj ručne",
                       "PlayMedia(%s)" % build_url(action="play", media="movie", tmdb=tmdb_id, manual=1)))
         items.append(("Označiť ako videné",
@@ -185,6 +187,8 @@ def episode_item(show, e, progress=None, label_prefix=True, extra_menu=None):
     url = build_url(action="play", media="episode", tmdb=show["id"], season=s_no, episode=e_no)
     meta_json = json.dumps(m, separators=(",", ":"))
     menu = [
+        ("Hľadať znova", "PlayMedia(%s)" % build_url(
+            action="play", media="episode", tmdb=show["id"], season=s_no, episode=e_no, refresh=1)),
         ("Vybrať zdroj ručne", "PlayMedia(%s)" % build_url(
             action="play", media="episode", tmdb=show["id"], season=s_no, episode=e_no, manual=1)),
         ("Označiť ako videné", "RunPlugin(%s)" % build_url(

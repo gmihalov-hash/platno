@@ -2,6 +2,11 @@
 """Rozpoznanie kvality a jazyka z názvu súboru, párovanie s titulom a zoradenie.
 
 Webshare nemá metadáta o jazyku ani rozlíšení, všetko sa odvodzuje z názvu súboru.
+
+Rozpoznanie jazyka a epizódy, fuzzy párovanie názvu (Diceov koeficient so silnou
+a slabou zhodou) a dotazy s rokom sú prepísané do Pythonu podľa projektu
+Coffei/webshare-stremio-addon (https://github.com/Coffei/webshare-stremio-addon),
+licencia GPL-3.0.
 """
 import re
 import unicodedata
@@ -15,22 +20,21 @@ QUALITY_ORDER = {
     2: [1080, 720, 0, 480],         # 4K skryté
 }
 
-# jazykové preferencie (nastavenie lang_mode)
-LANG_ORDER = {
-    0: ["dub", "sub", "orig"],      # dabing, potom titulky
-    1: ["sub", "dub", "orig"],      # titulky, potom dabing
-    2: ["orig", "sub", "dub"],      # originál
+# pevné poradie jazykov; "dub" a "sub" sú dabing a titulky bez uvedeného jazyka
+LANG_ORDER = ["cz_dub", "sk_dub", "dub", "cz_sub", "sk_sub", "sub", "orig"]
+LANG_LABELS = {
+    "sk_dub": "SK dabing", "cz_dub": "CZ dabing", "dub": "Dabing",
+    "sk_sub": "SK titulky", "cz_sub": "CZ titulky", "sub": "Titulky",
+    "orig": "Originál",
 }
+
+STRONG_MATCH = 0.5   # zhoda názvu titulu vyčlenená z mena súboru
+WEAK_MATCH = 0.3     # zhoda s celým menom súboru
 
 VIDEO_EXT = {"mkv", "mp4", "avi", "m4v", "ts", "m2ts", "wmv", "mov", "mpg", "mpeg", "webm"}
 _JUNK = {"sample", "trailer", "teaser", "ukazka"}
 
-_CZSK = {"cz", "sk", "cze", "slo", "svk", "czech", "cesky", "cesky", "slovak", "slovensky",
-         "czsk", "skcz", "cs"}
-_DUB = {"dab", "dabing", "dabbing", "dub", "dubbing", "czdab", "skdab", "czdabing", "skdabing",
-        "audiocz", "audiosk"}
-_SUB = {"tit", "titulky", "titl", "sub", "subs", "subtitles", "cztit", "sktit", "cztitulky",
-        "sktitulky", "czsub", "sksub", "forced"}
+# ------------------------------------------------------------------ text
 
 
 def strip_accents(text):
@@ -49,6 +53,17 @@ def tokens(text):
     return normalize(text).split()
 
 
+def _stem(name):
+    """Meno súboru bez prípony."""
+    base, dot, ext = (name or "").rpartition(".")
+    if dot and 1 <= len(ext) <= 5 and ext.isalnum():
+        return base
+    return name or ""
+
+
+# ------------------------------------------------------------------ kvalita
+
+
 def detect_quality(name):
     n = normalize(name)
     if re.search(r" (2160p|4k|uhd|2160) ", n):
@@ -60,22 +75,6 @@ def detect_quality(name):
     if re.search(r" (480p|576p|360p|dvdrip|xvid|divx|dvd|vhsrip|tvrip|sd) ", n):
         return 480
     return 0
-
-
-def detect_lang(name):
-    """Vráti 'dub', 'sub' alebo 'orig'."""
-    toks = set(tokens(name))
-    raw = strip_accents(name).lower()
-    has_sub = bool(toks & _SUB) or "titulk" in raw
-    has_dub = bool(toks & _DUB) or "dabing" in raw
-    has_czsk = bool(toks & _CZSK)
-    if has_dub:
-        return "dub"
-    if has_sub:
-        return "sub"
-    if has_czsk:
-        return "dub"
-    return "orig"
 
 
 def detect_extras(name):
@@ -94,20 +93,98 @@ def detect_extras(name):
     return extras
 
 
-_EP_PATTERNS = [
-    re.compile(r"s(\d{1,2})\s?e(\d{1,3})"),
-    re.compile(r"(?<!\d)(\d{1,2})x(\d{1,3})(?!\d)"),
-    re.compile(r"(\d{1,2})\s?(?:serie|seria|season|sezona)\s?(\d{1,3})\s?(?:dil|diel|cast|epizoda|ep)"),
-]
+# ------------------------------------------------------------------ jazyk
+
+_N = r"[\W_]"   # znak, ktorý nie je písmeno ani číslica
+
+_LANG_MAP = {
+    "CZECH": "CZ", "CZ": "CZ", "CZE": "CZ", "CS": "CZ", "CES": "CZ",
+    "ČEŠTINA": "CZ", "ČESKY": "CZ", "CESTINA": "CZ", "CESKY": "CZ",
+    "EN": "EN", "ENG": "EN",
+    "SLOVAK": "SK", "SLOVENSKY": "SK", "SK": "SK", "SLO": "SK", "SLK": "SK",
+    "SLOVENČINA": "SK", "SLOVENCINA": "SK",
+}
+_CODES = "|".join(sorted(_LANG_MAP, key=len, reverse=True))
+_SUB_KW = "tit|titulky|subs|sub"
+_AUDIO_KW = "audio|dabing|dab|dubbing|dub"
+
+_SUB_RE = re.compile(
+    r"(?:^|%s)(?:%s)%s*(%s)(?:%s|$)" % (_N, _SUB_KW, _N, _CODES, _N)
+    + r"|(?:^|%s)(%s)%s*(?:%s)(?:%s|$)" % (_N, _CODES, _N, _SUB_KW, _N),
+    re.IGNORECASE)
+_GENERAL_RE = re.compile(
+    r"(?:^|%s)(%s)(?=%s|$)" % (_N, _CODES, _N)
+    + r"|(%s)(?:%s)" % (_CODES, _AUDIO_KW),
+    re.IGNORECASE)
+
+_DUB_WORDS = {"dab", "dabing", "dabbing", "dub", "dubbing", "dabingem"}
+_SUB_WORDS = {"tit", "titulky", "titl", "sub", "subs", "subtitles", "titulkami"}
+
+
+def detect_languages(name):
+    """Vráti (jazyky zvuku, jazyky titulkov) ako množiny kódov CZ/SK/EN."""
+    audio, subs = set(), set()
+    for m in _SUB_RE.finditer(name):
+        for grp in m.groups():
+            code = _LANG_MAP.get((grp or "").upper())
+            if code:
+                subs.add(code)
+    for m in _GENERAL_RE.finditer(name):
+        for grp in m.groups():
+            code = _LANG_MAP.get((grp or "").upper())
+            if code and code not in subs:
+                audio.add(code)
+    return audio, subs
+
+
+def detect_lang(name):
+    """Jeden z kódov LANG_ORDER."""
+    audio, subs = detect_languages(name)
+    toks = set(tokens(name))
+    raw = strip_accents(name).lower()
+    if "CZ" in audio:
+        return "cz_dub"
+    if "SK" in audio:
+        return "sk_dub"
+    if toks & _DUB_WORDS or "dabing" in raw:
+        return "dub"
+    if "CZ" in subs:
+        return "cz_sub"
+    if "SK" in subs:
+        return "sk_sub"
+    if not subs and (toks & _SUB_WORDS or "titulk" in raw):
+        return "sub"
+    return "orig"
+
+
+# ------------------------------------------------------------------ epizóda
+
+_EP_STANDARD = re.compile(
+    r"(?:^|%s)(?:(?:s|season\s*)(\d{1,2})%s*(?:e|ep|episode\s*)(\d{1,3})"
+    r"|(\d{1,2})(?!%sx26[456])%s*(?:x|×)%s*(\d{1,3}))(?:%s|$)" % (_N, _N, _N, _N, _N, _N),
+    re.IGNORECASE)
+_EP_ONLY = re.compile(
+    r"(?:^|%s)(?:(?:e|ep|episode|#|part|pt)%s*(\d{1,3}))(?:%s|$)" % (_N, _N, _N),
+    re.IGNORECASE)
+_EP_CZSK = re.compile(
+    r"(\d{1,2})\s?(?:serie|seria|season|sezona)\s?(\d{1,3})\s?(?:dil|diel|cast|epizoda|ep)")
 
 
 def detect_episode(name):
-    n = strip_accents(name).lower()
-    n = re.sub(r"[._\-]+", " ", n)
-    for pat in _EP_PATTERNS:
-        m = pat.search(n)
-        if m:
+    """(séria, epizóda) alebo None. Samotné E01 / Part 1 sa berie ako 1. séria."""
+    stem = _stem(name)
+    m = _EP_STANDARD.search(stem)
+    if m:
+        if m.group(1) and m.group(2):
             return int(m.group(1)), int(m.group(2))
+        return int(m.group(3)), int(m.group(4))
+    n = re.sub(r"[._\-]+", " ", strip_accents(stem).lower())
+    m = _EP_CZSK.search(n)
+    if m:
+        return int(m.group(1)), int(m.group(2))
+    m = _EP_ONLY.search(stem)
+    if m:
+        return 1, int(m.group(1))
     return None
 
 
@@ -115,20 +192,112 @@ def detect_years(name):
     return [int(y) for y in re.findall(r"(?<!\d)(19[0-9]{2}|20[0-9]{2})(?!\d)", name)]
 
 
-def title_matches(name, titles):
-    """Celý názov titulu musí byť v názve súboru ako súvislá postupnosť slov."""
-    n = normalize(name)
-    for t in titles:
-        nt = normalize(t)
-        if len(nt.strip()) < 2:
+# ------------------------------------------------------------------ zhoda názvu
+
+_STOP = {
+    "2160p", "1080p", "1080i", "720p", "576p", "480p", "360p", "4k", "uhd", "fhd", "fullhd",
+    "bluray", "bdrip", "brrip", "bd", "webrip", "webdl", "web", "dl", "hdtv", "tvrip",
+    "dvdrip", "dvd", "vhsrip", "hdrip", "x264", "x265", "h264", "h265", "hevc", "avc",
+    "xvid", "divx", "hdr", "hdr10", "dv", "remux", "proper", "repack", "unrated",
+    "cz", "sk", "cze", "czech", "cs", "slo", "slk", "slovak", "en", "eng", "czsk", "skcz",
+    "dabing", "dab", "dub", "dubbing", "titulky", "tit", "sub", "subs", "dual", "multi",
+    "mkv", "avi", "mp4",
+}
+_EP_TOKEN = re.compile(r"^(s\d{1,2}e\d{1,3}|s\d{1,2}|\d{1,2}x\d{1,3}|e\d{1,3}|ep\d{1,3})$")
+
+
+def _title_part(name, keep_years=()):
+    """Názov titulu z mena súboru: slová pred rokom, kvalitou, jazykom či epizódou.
+
+    Vráti (názov, rok alebo None). Rok, ktorý je súčasťou názvu titulu, sa preskočí.
+    """
+    toks = tokens(_stem(name))
+    for i, t in enumerate(toks):
+        if i == 0:
             continue
-        if nt in n:
-            return True
-        # "Star Wars: Epizoda IV" vs "Star Wars Epizoda 4" -> skús bez dvojbodkovej časti
-        short = normalize(re.split(r"[:\-–]", t)[0])
-        if len(short.strip()) >= 4 and short != nt and short in n and len(short.split()) >= 2:
-            return True
-    return False
+        if re.match(r"^(19|20)\d{2}$", t) and int(t) not in keep_years:
+            return " ".join(toks[:i]), int(t)
+        if t in _STOP or _EP_TOKEN.match(t):
+            return " ".join(toks[:i]), None
+    return " ".join(toks), None
+
+
+def _clean(text):
+    text = re.sub(r"(?i)subtitles|titulky", "", text or "")
+    return " ".join(tokens(text))
+
+
+def _bigrams(s):
+    out = {}
+    for i in range(len(s) - 1):
+        bg = s[i:i + 2]
+        out[bg] = out.get(bg, 0) + 1
+    return out
+
+
+def similarity(a, b):
+    """Diceov koeficient nad dvojicami znakov, medzery sa ignorujú."""
+    a = re.sub(r"\s+", "", a or "")
+    b = re.sub(r"\s+", "", b or "")
+    if a == b:
+        return 1.0 if a else 0.0
+    if len(a) < 2 or len(b) < 2:
+        return 0.0
+    ba = _bigrams(a)
+    inter = 0
+    for bg, cnt in _bigrams(b).items():
+        if bg in ba:
+            hit = min(cnt, ba[bg])
+            inter += hit
+    return 2.0 * inter / (len(a) - 1 + len(b) - 1)
+
+
+def _match_titles(titles, suffix=""):
+    """Názvy titulu a ich dvojice (napr. „SK názov / originál“) pre porovnanie."""
+    base = []
+    for t in titles:
+        c = _clean(t)
+        if c and c not in base:
+            base.append(c)
+    out = [c + suffix for c in base]
+    for a in base:
+        for b in base:
+            if a != b:
+                out.append(a + " " + b + suffix)
+    return out
+
+
+def _title_years(titles):
+    years = set()
+    for t in titles:
+        years.update(detect_years(t))
+    return years
+
+
+def match_scores(name, titles, year=None):
+    """(zhoda názvu titulu, zhoda celého mena súboru, rok v mene súboru)."""
+    keep = _title_years(titles)
+    part, part_year = _title_part(name, keep)
+    use_year = bool(year and part_year and not keep)
+    suffix = (" %d" % year) if use_year else ""
+    candidates = _match_titles(titles, suffix)
+    if not candidates:
+        return 0.0, 0.0, part_year
+    item = part + ((" %d" % part_year) if use_year else "")
+    title_match = max(similarity(item, c) for c in candidates)
+    full = _clean(_stem(name))
+    plain = _match_titles(titles)
+    name_match = max(similarity(full, c) for c in plain)
+    return title_match, name_match, part_year
+
+
+def title_matches(name, titles):
+    """Silná alebo slabá zhoda názvu (bez ohľadu na rok)."""
+    tm, nm, _ = match_scores(name, titles)
+    return tm > STRONG_MATCH or nm > WEAK_MATCH
+
+
+# ------------------------------------------------------------------ výber
 
 
 def analyse(f):
@@ -142,6 +311,18 @@ def analyse(f):
     g["extras"] = detect_extras(name)
     g["episode"] = detect_episode(name)
     g["years"] = detect_years(name)
+    g.setdefault("strong", True)
+    g.setdefault("match", 1.0)
+    return g
+
+
+def _score(g, titles, year):
+    tm, nm, part_year = match_scores(g["name"], titles, year)
+    g["match"] = tm
+    g["name_match"] = nm
+    g["strong"] = tm > STRONG_MATCH
+    g["weak"] = nm > WEAK_MATCH
+    g["part_year"] = part_year
     return g
 
 
@@ -154,46 +335,55 @@ def is_candidate(g, titles, year=None, season=None, episode=None):
         return False
     if g["size"] and g["size"] < 50 * 1024 * 1024:
         return False
-    if not title_matches(g["name"], titles):
+    if not (g["strong"] or g["weak"]):
         return False
     if season is not None:
-        if g["episode"] != (season, episode):
+        return g["episode"] == (season, episode)
+    if year and g.get("part_year") and not _title_years(titles):
+        # rok sa môže líšiť o 1 podľa databázy a regionálnej premiéry
+        if abs(g["part_year"] - year) > 1:
             return False
-    elif year:
-        # film: rok v názve, ak je uvedený, musí sedieť (±1 kvôli rozdielom v dátumoch premiéry)
-        if g["years"] and not any(abs(y - year) <= 1 for y in g["years"]):
-            return False
-        # epizóda seriálu so zhodným názvom nie je film
-        if g["episode"]:
+    if g["episode"]:
+        # film: epizódu vyraď, okrem titulov s „Part“/„Episode“ v názve
+        low = g["name"].lower()
+        if not any(kw in low and any(kw in t.lower() for t in titles)
+                   for kw in ("episode", "part")):
             return False
     return True
 
 
-def sort_key(g, quality_mode=0, lang_mode=0, year=None):
+def is_oversize(g, big_gb):
+    return bool(big_gb) and g["quality"] == 2160 and g.get("size", 0) > big_gb * 1024 ** 3
+
+
+def sort_key(g, quality_mode=0, year=None, big_gb=0):
     q_order = QUALITY_ORDER.get(quality_mode, QUALITY_ORDER[0])
-    l_order = LANG_ORDER.get(lang_mode, LANG_ORDER[0])
     q_rank = q_order.index(g["quality"]) if g["quality"] in q_order else len(q_order)
-    l_rank = l_order.index(g["lang"])
+    l_rank = LANG_ORDER.index(g["lang"]) if g["lang"] in LANG_ORDER else len(LANG_ORDER)
     year_bonus = 0 if (year and year in g["years"]) else 1
     votes = g.get("positive", 0) - g.get("negative", 0)
-    return (l_rank, q_rank, year_bonus, -votes, -g.get("size", 0))
+    return (0 if g.get("strong", True) else 1,
+            1 if is_oversize(g, big_gb) else 0,
+            l_rank, q_rank,
+            -round(g.get("match", 1.0), 1),
+            year_bonus, -votes, -g.get("size", 0))
 
 
 def select_sources(files, titles, year=None, season=None, episode=None,
-                   quality_mode=0, lang_mode=0):
+                   quality_mode=0, big_gb=0):
     seen = set()
     out = []
     for f in files:
         if not f.get("ident") or f["ident"] in seen:
             continue
         seen.add(f["ident"])
-        g = analyse(f)
+        g = _score(analyse(f), titles, year)
         if not is_candidate(g, titles, year, season, episode):
             continue
         if quality_mode == 2 and g["quality"] == 2160:
             continue
         out.append(g)
-    out.sort(key=lambda g: sort_key(g, quality_mode, lang_mode, year))
+    out.sort(key=lambda g: sort_key(g, quality_mode, year, big_gb))
     return out
 
 
@@ -201,13 +391,14 @@ def best_like(sources, quality=None, lang=None):
     """Pre automatické pokračovanie: zdroj s rovnakou kvalitou a jazykom ako predchádzajúci."""
     if not sources:
         return None
-    for g in sources:
+    strong = [g for g in sources if g.get("strong", True)] or sources
+    for g in strong:
         if g["quality"] == quality and g["lang"] == lang:
             return g
-    for g in sources:
+    for g in strong:
         if g["lang"] == lang:
             return g
-    return sources[0]
+    return strong[0]
 
 
 def human_size(size):
@@ -218,28 +409,32 @@ def human_size(size):
         size /= 1024.0
 
 
-LANG_LABELS = {"dub": "CZ/SK dabing", "sub": "CZ/SK titulky", "orig": "Originál"}
-
-
 def label(g):
-    parts = [QUALITY_LABELS.get(g["quality"], "?"), LANG_LABELS[g["lang"]]]
+    parts = [QUALITY_LABELS.get(g["quality"], "?"), LANG_LABELS.get(g["lang"], g["lang"])]
     parts += g["extras"]
     parts.append(human_size(g["size"]))
-    return "  ·  ".join(parts)
+    text = "  ·  ".join(parts)
+    if not g.get("strong", True):
+        # slabá zhoda: názov súboru sa s titulom zhoduje len čiastočne
+        text = "[COLOR grey]%s[/COLOR]" % text
+    return text
 
 
-def search_queries(titles, season=None, episode=None):
-    """Dotazy pre Webshare: každý unikátny názov, pri epizóde s označením SxxEyy."""
-    queries = []
-    seen = set()
+def search_queries(titles, season=None, episode=None, year=None):
+    """Dotazy pre Webshare: každý unikátny názov, pri epizóde s SxxEyy a NxEE,
+    pri filme aj s rokom (pomáha pri všeobecných názvoch ako Soul alebo Mother)."""
+    bases = []
     for t in titles:
         base = " ".join(normalize(t).split())
-        if not base or base in seen:
-            continue
-        seen.add(base)
-        if season is not None:
+        if base and base not in bases:
+            bases.append(base)
+    queries = []
+    if season is not None:
+        for base in bases:
             queries.append("%s S%02dE%02d" % (base, season, episode))
             queries.append("%s %dx%02d" % (base, season, episode))
-        else:
-            queries.append(base)
+        return queries
+    queries.extend(bases)
+    if year:
+        queries.extend("%s %d" % (b, year) for b in bases)
     return queries

@@ -10,7 +10,9 @@ Cieľ: Kodi 21 (Omega) na Android TV / Google TV.
 - Filtre: rok, dekáda, žáner, krajina, jazyk originálu, hodnotenie, dĺžka, štúdio alebo stanica, herec a tvorca
 - Pokročilý filter, ktorý kombinuje kritériá a dá sa uložiť ako vlastný zoznam
 - Zoradenie (popularita, hodnotenie, dátum, názov) cez kontextové menu „Zmeniť zoradenie“
-- Výber súboru zoradený podľa dabingu a titulkov CZ/SK a podľa kvality, s varovaním pri veľkých 4K súboroch
+- Výber súboru zoradený podľa jazyka (CZ dabing, SK dabing, CZ titulky, SK titulky, originál) a kvality;
+  súbory, ktoré sa s titulom zhodujú len čiastočne, sú sivé na konci a veľké 4K súbory nižšie v zozname
+- Výsledky hľadania na Webshare sa pamätajú 7 dní, „Hľadať znova“ v kontextovom menu hľadá nanovo
 - Pokračovanie v pozeraní, história, obľúbené, ponuka ďalšej epizódy s odpočtom
 - Hľadanie priamo na Webshare bez TMDB
 
@@ -84,3 +86,9 @@ PAGES_URL=https://example.github.io/platno/ python tools/build_repo.py --out _si
 
 Doplnok obsah nehostuje ani neindexuje, len volá verejné API TMDB a Webshare pod účtom
 používateľa. Za prehrávaný obsah zodpovedá používateľ.
+
+## Licencia a pôvod kódu
+
+GPL-3.0. Rozpoznanie jazyka a epizódy v mene súboru, fuzzy párovanie názvu (Diceov koeficient,
+silná a slabá zhoda) a dotazy s rokom v `resources/lib/sources.py` sú prepísané do Pythonu podľa
+projektu [Coffei/webshare-stremio-addon](https://github.com/Coffei/webshare-stremio-addon) (GPL-3.0).
