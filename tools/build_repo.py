@@ -38,6 +38,11 @@ def read_addon(addon_dir, pages_url):
     return root.get("id"), root.get("version"), text
 
 
+def valid_tmdb_key(key):
+    """TMDB v3 API kľúč má 32 hexadecimálnych znakov (secret s vlastným názvom ním nie je)."""
+    return bool(re.match(r"^[0-9a-f]{32}$", key or ""))
+
+
 def zip_addon(addon_dir, addon_id, version, addon_xml, out_dir, tmdb_key):
     os.makedirs(out_dir, exist_ok=True)
     zpath = os.path.join(out_dir, "%s-%s.zip" % (addon_id, version))
@@ -52,7 +57,7 @@ def zip_addon(addon_dir, addon_id, version, addon_xml, out_dir, tmdb_key):
                 arc = addon_id + "/" + rel
                 if rel == "addon.xml":
                     zf.writestr(arc, addon_xml)
-                elif rel == "resources/lib/tmdb_key.py" and tmdb_key:
+                elif rel == "resources/lib/tmdb_key.py" and valid_tmdb_key(tmdb_key):
                     with open(full, encoding="utf-8") as fh:
                         src = fh.read()
                     src = re.sub(r'TMDB_API_KEY = ".*"', 'TMDB_API_KEY = "%s"' % tmdb_key, src)
@@ -84,8 +89,8 @@ def main():
     if not pages_url.endswith("/"):
         pages_url += "/"
     tmdb_key = os.environ.get("TMDB_API_KEY", "").strip()
-    if not tmdb_key:
-        print("Upozornenie: TMDB_API_KEY nie je nastavený, kľúč bude treba zadať v nastaveniach doplnku.")
+    if tmdb_key and not valid_tmdb_key(tmdb_key):
+        print("Upozornenie: TMDB_API_KEY nevyzerá ako TMDB kľúč (32 hex znakov), ostáva kľúč zo zdrojového kódu.")
 
     out = args.out
     if os.path.isdir(out):

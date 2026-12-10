@@ -179,3 +179,14 @@ celého doplnku (B11–B22). Každá chyba má test, ktorý pred opravou zlyhal.
 
 - Dialóg ďalšej epizódy s `yesnocustom` na TV: Späť, Zrušiť, Prehrať teraz a odpočet (F07-M2).
 - Ukladanie priebehu každú minútu počas prehrávania na TV a čo zostane po vypnutí TV tlačidlom.
+
+## B23 · S1 · Zip 0.3.3 má namiesto TMDB kľúča text „TMDB_API_KEY“
+
+- **Kroky:** nainštalovať `plugin.video.platno-0.3.3.zip` z GitHub Pages, otvoriť ľubovoľný zoznam.
+- **Očakávané:** katalóg z TMDB bez zadávania kľúča.
+- **Skutočné:** v zipe je `TMDB_API_KEY = "TMDB_API_KEY"`, katalóg hlási neplatný kľúč. Hodnota GitHub secretu
+  je jeho vlastný názov a zostavenie ju vložilo bez kontroly.
+- **Dôkaz:** porovnanie zipu z TV so zostavením z `aeae237` (jediný rozdiel `tmdb_key.py`);
+  `tests/test_build.py::test_B23_*`.
+- **Oprava:** kľúč je v `tmdb_key.py`; zostavenie ho nahradí secretom, len ak secret vyzerá ako TMDB v3 kľúč
+  (32 hex znakov). Verzia 0.3.4.

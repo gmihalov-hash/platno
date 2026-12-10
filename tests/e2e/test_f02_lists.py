@@ -25,9 +25,10 @@ def test_F02_H3_last_page_has_no_next(env):
     assert not any(l.startswith("Ďalšia strana") for l in env.labels())
 
 
-def test_F02_E1_missing_tmdb_key(env):
+def test_F02_E1_missing_tmdb_key(env, monkeypatch):
     env.kodi.settings["tmdb_api_key"] = ""
-    env.mods["kodiutils"]  # kľúč zo zipu je v zdroji prázdny
+    from resources.lib import tmdb_key
+    monkeypatch.setattr(tmdb_key, "TMDB_API_KEY", "")   # zip bez zabudovaného kľúča
     env.run(action="list", src="popular", media="movie")
     assert any("TMDB API kľúč" in m for m in env.kodi.events("ok"))
     assert env.kodi.directory is not None and env.labels() == []
