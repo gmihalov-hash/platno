@@ -1,4 +1,4 @@
-# Testovací plán Plátno 0.3.2
+# Testovací plán Plátno 0.3.3
 
 Plátno nemá `replica/recon.md`, toky F01 až F12 sú odvodené z kódu (`routes.py`, `player.py`, `service.py`).
 Automatické testy bežia v `tests/e2e/` cez pytest s náhradou modulov Kodi (`kodi_stub.py`)
@@ -223,3 +223,20 @@ sú vynechané: dve karty naraz, dvojklik na odoslanie, tlačidlo späť počas 
 | F15-8 | `main.py` a `service.py` najviac 15 riadkov | A, chyba B06 |
 | F15-9 | `kodi-addon-checker --branch omega` na zostavenom zipe: bez chýb a varovaní | ručne v pracovnom prostredí, bez siete (oficiálne repozitáre nahradené prázdnymi, kontrola URL vypnutá) |
 | F15-10 | Celá sada testov spustená proti rozbalenému zipu, nie proti zdrojákom | ručne, 184/184 |
+
+## Kolo 0.3.3: párovanie a code review
+
+Automatické testy v `tests/test_matching.py` (B07–B10), `tests/e2e/test_review_0_3_3.py` (B11–B19),
+`tests/test_remote_setup.py` (B20, B21) a `tests/test_core.py` (B22).
+
+| ID | Prípad | Stav |
+|---|---|---|
+| F06-E14 | Iný diel série a iný film s rovnakým začiatkom názvu sú na konci zoznamu | A, chyba B07 |
+| F06-E15 | Jazyk z mena: „cz-sk titulky“, „CZSK“, „CZ dabing + CZ titulky“; „DTS-HD“ nie je 720p | A, chyby B08–B10, B16 |
+| F07-E8 | Epizóda nahratá po prvom neúspešnom hľadaní sa nájde | A, chyba B11 |
+| F07-E9 | Priebeh sa ukladá každú minútu počas prehrávania | A, chyba B12 |
+| F07-E10 | Spustenie ďalšej epizódy na menej ako minútu ju nechá v Pokračovať | A, chyba B13 |
+| F07-E11 | Späť v dialógu ďalšej epizódy ju nespustí, odpočet áno | A, chyba B15 |
+| F07-M2 | Dialóg ďalšej epizódy na TV: Späť, Zrušiť, Prehrať teraz, odpočet | M |
+| F11-E8 | Chyba siete neukáže TMDB kľúč ani odkaz CZtor | A, chyba B14 |
+| F14-E6 | Neplatný TMDB kľúč z mobilu sa neuloží; pri čiastočnej chybe okno ostane otvorené | A, chyby B19, B20 |

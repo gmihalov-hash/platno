@@ -284,3 +284,23 @@ def test_translations():
         {"iso_639_1": "en", "data": {"title": "Dune", "overview": "EN"}}]}}
     _apply_translations(data, "movie")
     assert data["title"] == "Duna" and data["overview"] == "CZ" and data["_title_en"] == "Dune"
+
+
+def test_B22_tmdb_malformed_body_is_tmdb_error():
+    from resources.lib.tmdb import TMDBError
+
+    class Bad(object):
+        status_code = 200
+
+        def json(self):
+            raise ValueError("Expecting value")
+
+    class S(object):
+        def get(self, *a, **kw):
+            return Bad()
+    try:
+        TMDB("k", session=S()).get("movie/1")
+    except TMDBError as exc:
+        assert "TMDB" in str(exc)
+    else:
+        raise AssertionError("bez TMDBError")

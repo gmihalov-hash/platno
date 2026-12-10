@@ -59,8 +59,15 @@ def apply(fields):
             out.append((True, "CZtor: odkaz uložený (%s)" % name))
 
     if fields.get("tmdb_api_key"):
-        set_str("tmdb_api_key", fields["tmdb_api_key"])
-        out.append((True, "TMDB: kľúč uložený"))
+        from .tmdb import TMDB, TMDBError
+        try:
+            TMDB(fields["tmdb_api_key"]).get("genre/movie/list")
+        except TMDBError as exc:
+            msg = "kľúč je neplatný" if "kľúč" in str(exc) else str(exc)
+            out.append((False, "TMDB: %s, neuložil sa" % msg))
+        else:
+            set_str("tmdb_api_key", fields["tmdb_api_key"])
+            out.append((True, "TMDB: kľúč uložený"))
 
     if not out:
         out.append((False, "Nič sa nezmenilo, formulár bol prázdny"))

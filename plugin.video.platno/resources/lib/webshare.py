@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 import requests
 
 from .md5crypt import md5crypt
+from .neterr import reason
 
 API = "https://webshare.cz/api/"
 HEADERS = {
@@ -78,7 +79,7 @@ class Webshare(object):
         try:
             resp = self.http.post(API + method + "/", data=data, headers=HEADERS, timeout=TIMEOUT)
         except requests.RequestException as exc:
-            raise WebshareError("Webshare nie je dostupný: %s" % exc)
+            raise WebshareError("Webshare nie je dostupný (%s)" % reason(exc))
         if resp.status_code != 200:
             raise WebshareError("Webshare vrátil HTTP %s" % resp.status_code)
         try:

@@ -112,7 +112,7 @@ def test_F07_E5_prompt_next_autoplays(env):
     p.isPlayingVideo = lambda: True
     p.getTime = lambda: 3590.0
     p.getTotalTime = lambda: 3600.0
-    env.kodi.answer("yesno", False)            # odpočet dobehol, neklikol Zrušiť
+    env.kodi.answer("yesnocustom", 0)          # odpočet dobehol, neklikol Zrušiť
     p.tick()
     cmd = env.kodi.builtins[-1]
     assert cmd.startswith("PlayMedia(") and "season=1" in cmd and "episode=4" in cmd
@@ -130,7 +130,7 @@ def test_F07_E6_prompt_cancel_keeps_playing(env):
     p.isPlayingVideo = lambda: True
     p.getTime = lambda: 3590.0
     p.getTotalTime = lambda: 3600.0
-    env.kodi.answer("yesno", True)
+    env.kodi.answer("yesnocustom", 1)
     p.tick()
     p.tick()
-    assert env.kodi.builtins == [] and len(env.kodi.events("yesno")) == 1
+    assert env.kodi.builtins == [] and len(env.kodi.events("yesnocustom")) == 1

@@ -13,6 +13,8 @@ from urllib.parse import quote, urlsplit
 
 import requests
 
+from .neterr import reason
+
 TIMEOUT = 20
 HEADERS = {"User-Agent": "Platno/Kodi", "Accept": "application/json"}
 
@@ -53,7 +55,7 @@ class CZtor(object):
         try:
             resp = self.http.get(self.base + path, headers=HEADERS, timeout=TIMEOUT)
         except requests.RequestException as exc:
-            raise CZtorError("CZtor nie je dostupný: %s" % exc)
+            raise CZtorError("CZtor nie je dostupný (%s)" % reason(exc))
         if resp.status_code == 429:
             raise CZtorError("CZtor obmedzil počet požiadaviek, skús to o chvíľu")
         if resp.status_code in (401, 403):
