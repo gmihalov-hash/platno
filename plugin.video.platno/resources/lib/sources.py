@@ -30,6 +30,7 @@ LANG_LABELS = {
 }
 
 STRONG_MATCH = 0.5   # zhoda názvu titulu vyčlenená z mena súboru
+GOOD_MATCH = 0.75    # pod touto zhodou ide skôr o iný film s podobným názvom (Matrix Reloaded)
 WEAK_MATCH = 0.3     # zhoda s celým menom súboru
 
 VIDEO_EXT = {"mkv", "mp4", "avi", "m4v", "ts", "m2ts", "wmv", "mov", "mpg", "mpeg", "webm"}
@@ -66,7 +67,7 @@ def _stem(name):
 
 
 def detect_quality(name):
-    n = normalize(name)
+    n = re.sub(r" dts hd( ma)? ", " dts ", normalize(name))   # DTS-HD je zvuk, nie rozlíšenie
     if re.search(r" (2160p|4k|uhd|2160) ", n):
         return 2160
     if re.search(r" (1080p|1080i|1080|fhd|fullhd) ", n):
@@ -113,6 +114,11 @@ _SUB_RE = re.compile(
     r"(?:^|%s)(?:%s)%s*(%s)(?:%s|$)" % (_N, _SUB_KW, _N, _CODES, _N)
     + r"|(?:^|%s)(%s)%s*(?:%s)(?:%s|$)" % (_N, _CODES, _N, _SUB_KW, _N),
     re.IGNORECASE)
+_TIGHT = r"[-+/&]"   # spojenie jazykov v jednom údaji: cz-sk, CZ+SK
+_SUB_CHAIN_RE = re.compile(
+    r"(?:^|%s)((?:%s)(?:%s(?:%s))+)%s*(?:%s)(?:%s|$)" % (_N, _CODES, _TIGHT, _CODES, _N, _SUB_KW, _N),
+    re.IGNORECASE)
+_GLUED_RE = re.compile(r"(?<![a-z])(cz)(sk)(?![a-z])|(?<![a-z])(sk)(cz)(?![a-z])", re.IGNORECASE)
 _GENERAL_RE = re.compile(
     r"(?:^|%s)(%s)(?=%s|$)" % (_N, _CODES, _N)
     + r"|(%s)(?:%s)" % (_CODES, _AUDIO_KW),
@@ -125,6 +131,11 @@ _SUB_WORDS = {"tit", "titulky", "titl", "sub", "subs", "subtitles", "titulkami"}
 def detect_languages(name):
     """Vráti (jazyky zvuku, jazyky titulkov) ako množiny kódov CZ/SK/EN."""
     audio, subs = set(), set()
+    name = _GLUED_RE.sub(lambda m: "-".join(g for g in m.groups() if g), name or "")
+    for m in _SUB_CHAIN_RE.finditer(name):
+        for code in re.split(_TIGHT, m.group(1)):
+            if _LANG_MAP.get(code.upper()):
+                subs.add(_LANG_MAP[code.upper()])
     for m in _SUB_RE.finditer(name):
         for grp in m.groups():
             code = _LANG_MAP.get((grp or "").upper())
@@ -221,6 +232,42 @@ def _title_part(name, keep_years=()):
         if t in _STOP or _EP_TOKEN.match(t):
             return " ".join(toks[:i]), None
     return " ".join(toks), None
+
+
+_NUM_WORDS = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
+    "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
+    "ii": 2, "iii": 3, "iv": 4, "vi": 6, "vii": 7, "viii": 8, "ix": 9,
+}
+_CHANNELS = re.compile(r"(?<!\S)[2567] [01](?!\S)")   # 5.1, 7.1, 2.0 je zvuk
+
+
+def _numbers(text):
+    """Čísla dielu v názve (2, II, Two), bez rokov a kanálov zvuku."""
+    out = set()
+    for t in _CHANNELS.sub(" ", " ".join(tokens(text))).split():
+        if re.match(r"^\d{1,3}$", t):
+            out.add(int(t))
+        elif t in _NUM_WORDS:
+            out.add(_NUM_WORDS[t])
+    return frozenset(out)
+
+
+def numbers_match(name, titles):
+    """Číslo dielu v mene súboru sedí s titulom (Toy Story 4 nie je Toy Story 3)."""
+    part, _ = _title_part(name, _title_years(titles))
+    found = _numbers(part)
+    allowed = {_numbers(_clean(t)) for t in titles}
+    if found in allowed:
+        return True
+    if found and frozenset() in allowed:
+        # „Avatar 2 Cesta vody“ k titulu „Avatar: Cesta vody“: číslo vnútri, celý názov okolo neho.
+        # „Shrek 2“ k titulu „Shrek“ číslo končí, ide o iný diel.
+        toks = part.split()
+        rest = " ".join(t for t in toks if not _numbers(t))
+        inside = bool(toks) and not _numbers(toks[-1])
+        return inside and any(similarity(rest, _clean(t)) >= GOOD_MATCH for t in titles)
+    return False
 
 
 def _clean(text):
@@ -418,6 +465,7 @@ def sort_key(g, quality_mode=0, year=None, big_gb=0):
     votes = g.get("positive", 0) - g.get("negative", 0)
     return (0 if g.get("strong", True) else 1,
             1 if is_oversize(g, big_gb) else 0,
+            0 if g.get("match", 1.0) >= GOOD_MATCH else 1,
             l_rank, q_rank,
             -round(g.get("match", 1.0), 1),
             year_bonus, -votes, -g.get("size", 0))
@@ -434,6 +482,8 @@ def select_sources(files, titles, year=None, season=None, episode=None,
         g = _score(analyse(f), titles, year)
         if not is_candidate(g, titles, year, season, episode):
             continue
+        if season is None and not numbers_match(g["name"], titles):
+            g["strong"] = False   # iný diel série: zostane v zozname, ale sivý a na konci
         if quality_mode == 2 and g["quality"] == 2160:
             continue
         out.append(g)
