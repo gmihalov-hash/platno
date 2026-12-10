@@ -112,3 +112,47 @@ def test_qr_png():
     buf = io.BytesIO()
     segno.make("http://192.168.1.20:7150/abcdefghijkl", error="m").save(buf, kind="png", scale=10)
     assert buf.getvalue().startswith(b"\x89PNG")
+
+
+# B20, B21 z code review 0.3.2 -------------------------------------------------
+
+def _post_and_process(s, apply):
+    result = {}
+    t = threading.Thread(target=lambda: result.update(r=_req(s, "POST", "/" + s.key, "tmdb_api_key=1")))
+    t.start()
+    for _ in range(100):
+        if s.process_pending(apply, timeout=0.1):
+            break
+    t.join(10)
+    return result
+
+
+def test_B20_partial_success_keeps_server_open_for_retry():
+    s = _server()
+    try:
+        _post_and_process(s, lambda f: [(True, "CZtor: odkaz uložený"),
+                                        (False, "Webshare: prihlásenie zlyhalo")])
+    finally:
+        s.stop()
+    assert not s.saved.is_set()
+
+
+def _raw_post(server, length_header):
+    import socket
+    c = socket.create_connection(("127.0.0.1", server.port), timeout=3)
+    c.sendall(("POST /%s HTTP/1.1\r\nHost: x\r\nContent-Length: %s\r\n\r\n"
+               % (server.key, length_header)).encode("ascii"))
+    try:
+        return c.recv(64).decode("ascii", "replace")
+    finally:
+        c.close()
+
+
+def test_B21_bad_content_length_is_400():
+    s = _server()
+    try:
+        assert _raw_post(s, "-1").startswith("HTTP/1.0 400")
+        assert _raw_post(s, "abc").startswith("HTTP/1.0 400")
+        assert s.requests.empty()
+    finally:
+        s.stop()

@@ -7,6 +7,8 @@ import json
 
 import requests
 
+from .neterr import reason
+
 API = "https://api.themoviedb.org/3/"
 IMG = "https://image.tmdb.org/t/p/"
 TIMEOUT = 15
@@ -50,14 +52,17 @@ class TMDB(object):
         try:
             resp = self.http.get(API + path, params=query, timeout=TIMEOUT)
         except requests.RequestException as exc:
-            raise TMDBError("TMDB nie je dostupné: %s" % exc)
+            raise TMDBError("TMDB nie je dostupné (%s)" % reason(exc))
         if resp.status_code == 401:
             raise TMDBError("Neplatný TMDB API kľúč")
         if resp.status_code == 404:
             raise TMDBError("Titul sa na TMDB nenašiel")
         if resp.status_code != 200:
             raise TMDBError("TMDB vrátilo HTTP %s" % resp.status_code)
-        data = resp.json()
+        try:
+            data = resp.json()
+        except ValueError:
+            raise TMDBError("Neplatná odpoveď TMDB")
         if self.db is not None:
             self.db.cache_set(ckey, data, int(ttl * self.ttl_scale))
         return data

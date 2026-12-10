@@ -57,11 +57,12 @@ def login_dialog():
 
 
 WS_CACHE_TTL = 7 * 24 * 3600   # výsledky hľadania na Webshare sa pamätajú 7 dní
+WS_EMPTY_TTL = 3600            # prázdne výsledky hodinu
 
 
-def _search_all(ws, queries, use_cache=False, refresh=False):
+def _search_all(ws, queries, use_cache=False, refresh=False, stats=None):
     """Spustí dotazy paralelne. S use_cache berie a ukladá výsledky do cache;
-    refresh cache obíde a uloží čerstvé výsledky."""
+    refresh cache obíde a uloží čerstvé výsledky. Do stats["cached"] zapíše počet dotazov z cache."""
     db = get_db() if use_cache else None
     files = []
     todo = []
@@ -71,6 +72,8 @@ def _search_all(ws, queries, use_cache=False, refresh=False):
             todo.append(q)
         else:
             files.extend(hit)
+            if stats is not None:
+                stats["cached"] = stats.get("cached", 0) + 1
 
     def one(q):
         try:
@@ -89,7 +92,8 @@ def _search_all(ws, queries, use_cache=False, refresh=False):
         for q, res, err in results:
             files.extend(res)
             if db is not None and err is None:
-                db.cache_set("ws:" + q, res, WS_CACHE_TTL)
+                # prázdny výsledok len na hodinu: epizódu môže niekto nahrať neskôr
+                db.cache_set("ws:" + q, res, WS_CACHE_TTL if res else WS_EMPTY_TTL)
     return files
 
 
@@ -149,7 +153,7 @@ def _resume_offset(key):
     if not s_bool("resume_ask", True):
         return 0
     p = get_db().get_progress(key)
-    if not p or p["watched"] or not p["position"] or p["position"] < 60:
+    if not p or not p["position"] or p["position"] < 60:   # aj pri opakovanom pozeraní videného
         return 0
     choice = xbmcgui.Dialog().contextmenu(
         ["Pokračovať od %s" % fmt_time(p["position"]), "Prehrať od začiatku"])
@@ -211,8 +215,9 @@ def play(handle, params):
     cz_pool = ThreadPoolExecutor(max_workers=1) if cz_url else None
     cz_future = cz_pool.submit(_cztor_sources, cz_url, imdb_id, season, episode) if cz_pool else None
     ws_error = None
+    stats = {}
     try:
-        files = _search_all(ws, queries, use_cache=not manual, refresh=refresh)
+        files = _search_all(ws, queries, use_cache=not manual, refresh=refresh, stats=stats)
     except WebshareError as exc:
         ws_error, files = exc, []
     cz_found, cz_error = cz_future.result() if cz_future else ([], None)
@@ -224,6 +229,15 @@ def play(handle, params):
     ws_found = src.select_sources(files, match_titles, year, season, episode,
                                   quality_mode=qmode, big_gb=big)
     found = src.merge_sources([ws_found, cz_found], qmode, year, big)
+    if not found and not ws_error and stats.get("cached"):
+        # z pamäte nič vhodné: skús raz čerstvo (nový diel mohol pribudnúť po uložení výsledkov)
+        try:
+            files = _search_all(ws, queries, use_cache=True, refresh=True)
+        except WebshareError as exc:
+            ws_error, files = exc, []
+        ws_found = src.select_sources(files, match_titles, year, season, episode,
+                                      quality_mode=qmode, big_gb=big)
+        found = src.merge_sources([ws_found, cz_found], qmode, year, big)
     if not found:
         if ws_error:
             notify("Webshare: %s" % ws_error)

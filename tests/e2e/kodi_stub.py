@@ -160,6 +160,11 @@ def install(kodi):
             kodi.log.append(("yesno", msg))
             return kodi._next("yesno", False)
 
+        def yesnocustom(self, heading, msg, customlabel="", nolabel="", yeslabel="", autoclose=0, **kw):
+            """Kodi: -1 Späť, 0 nie (aj po odpočte), 1 áno, 2 vlastné tlačidlo."""
+            kodi.log.append(("yesnocustom", msg))
+            return kodi._next("yesnocustom", 0)
+
         def select(self, heading, items, *a, **kw):
             labels = [i.label if isinstance(i, ListItem) else i for i in items]
             kodi.log.append(("select", (heading, labels)))

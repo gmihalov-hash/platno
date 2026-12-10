@@ -89,6 +89,8 @@ class DB(object):
     def set_watched(self, media, tmdb, season, episode, watched, meta=None):
         key = item_key(media, tmdb, season, episode)
         old = self.get_progress(key)
+        if not watched and old is None:
+            return   # nevidené a nikdy nepozerané: nie je čo zapísať (prázdna položka v Histórii)
         meta = meta if meta is not None else (json.loads(old["meta"]) if old else {})
         self.conn.execute(
             "REPLACE INTO progress VALUES (?,?,?,?,?,?,?,?,?,?)",

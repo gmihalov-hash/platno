@@ -146,7 +146,7 @@ class SetupServer(object):
         except Exception as exc:  # chyba nesmie nechať mobil čakať
             messages = [(False, "Uloženie zlyhalo: %s" % exc)]
         reply.put(messages)
-        if any(ok for ok, _ in messages):
+        if messages and all(ok for ok, _ in messages):   # pri čiastočnej chybe ostane okno otvorené
             self.saved.set()
         return True
 
@@ -178,7 +178,12 @@ class SetupServer(object):
             def do_POST(self):
                 if not self._authorized():
                     return self._send(404, b"")
-                length = int(self.headers.get("Content-Length") or 0)
+                try:
+                    length = int(self.headers.get("Content-Length") or 0)
+                except ValueError:
+                    length = -1
+                if length < 0:
+                    return self._send(400, b"")
                 if length > MAX_BODY:
                     return self._send(413, b"")
                 fields = parse_form(self.rfile.read(length))

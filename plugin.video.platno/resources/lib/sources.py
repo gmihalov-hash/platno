@@ -118,6 +118,8 @@ _TIGHT = r"[-+/&]"   # spojenie jazykov v jednom údaji: cz-sk, CZ+SK
 _SUB_CHAIN_RE = re.compile(
     r"(?:^|%s)((?:%s)(?:%s(?:%s))+)%s*(?:%s)(?:%s|$)" % (_N, _CODES, _TIGHT, _CODES, _N, _SUB_KW, _N),
     re.IGNORECASE)
+_DUB_RE = re.compile(
+    r"(?:^|%s)(%s)%s*(?:%s)(?:%s|$)" % (_N, _CODES, _N, _AUDIO_KW, _N), re.IGNORECASE)
 _GLUED_RE = re.compile(r"(?<![a-z])(cz)(sk)(?![a-z])|(?<![a-z])(sk)(cz)(?![a-z])", re.IGNORECASE)
 _GENERAL_RE = re.compile(
     r"(?:^|%s)(%s)(?=%s|$)" % (_N, _CODES, _N)
@@ -141,6 +143,9 @@ def detect_languages(name):
             code = _LANG_MAP.get((grp or "").upper())
             if code:
                 subs.add(code)
+    for m in _DUB_RE.finditer(name):
+        # „CZ dabing + CZ titulky“: jazyk pri slove dabing je zvuk, aj keď má aj titulky
+        audio.add(_LANG_MAP[m.group(1).upper()])
     for m in _GENERAL_RE.finditer(name):
         for grp in m.groups():
             code = _LANG_MAP.get((grp or "").upper())

@@ -10,6 +10,9 @@ from .kodiutils import HOME, NOW_PROP, build_url, get_db, s_bool, s_int, log
 from .nextup import advance, next_episode
 
 
+SAVE_EVERY = 60   # s; priebeh sa ukladá aj počas prehrávania (vypnutá TV, Android zabije Kodi)
+
+
 class Player(xbmc.Player):
     def __init__(self):
         xbmc.Player.__init__(self)
@@ -34,6 +37,7 @@ class Player(xbmc.Player):
             return
         self.prompted = False
         self.position, self.total = 0.0, 0.0
+        self.last_save = time.time()
         seek = float(self.item.get("seek") or 0)
         if seek > 0:
             xbmc.sleep(500)
@@ -56,6 +60,12 @@ class Player(xbmc.Player):
             self.total = self.getTotalTime()
         except RuntimeError:
             return
+        now = time.time()
+        if self.total and now - getattr(self, "last_save", now) >= SAVE_EVERY:
+            self.last_save = now
+            item = self.item
+            get_db().save_progress(item["media"], item["tmdb"], item.get("season"), item.get("episode"),
+                                   self.position, self.total, item.get("meta") or {})
         if self.item["media"] == "episode" and not self.prompted:
             self.maybe_prompt_next()
 
@@ -72,7 +82,9 @@ class Player(xbmc.Player):
             return
         if watched:
             advance(item["tmdb"], item["season"], item["episode"])
-        else:
+        elif position > 60:
+            # epizóda je rozpozeraná a ukáže sa v Pokračovať sama; kratšie spustenie
+            # (zlý zdroj, omyl) nechá v Pokračovať ponúknutú epizódu
             db.remove_nextup(item["tmdb"])
 
     def maybe_prompt_next(self):
@@ -88,11 +100,12 @@ class Player(xbmc.Player):
         if not nxt:
             return
         s_no, e_no, e, _ = nxt
-        cancel = xbmcgui.Dialog().yesno(
+        # yesnocustom: Späť vráti -1 (zrušiť), odpočet aj „Prehrať teraz“ vrátia 0, „Zrušiť“ 1
+        choice = xbmcgui.Dialog().yesnocustom(
             "Ďalšia epizóda",
             "%dx%02d  %s\nSpustí sa automaticky o %d s." % (s_no, e_no, e.get("name", ""), countdown),
-            nolabel="Prehrať teraz", yeslabel="Zrušiť", autoclose=countdown * 1000)
-        if cancel:
+            "", nolabel="Prehrať teraz", yeslabel="Zrušiť", autoclose=countdown * 1000)
+        if choice != 0:
             return
         like = json.dumps({"quality": item.get("quality"), "lang": item.get("lang")})
         # aktuálnu epizódu ulož ako dopozeranú a prepni na ďalšiu
