@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Chyby z code review 0.3.2 (B11–B21). Každý test pred opravou zlyhal."""
+"""Chyby z code review 0.3.2 (B11–B22). Každý test pred opravou zlyhal."""
 import json
 
 import requests
