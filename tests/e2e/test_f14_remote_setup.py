@@ -50,10 +50,29 @@ def test_F14_E5_password_without_user(env):
     assert _apply(env, ws_password="heslo")[0] == (False, "Webshare: chýba používateľ")
 
 
+def _qr(win):
+    return [c for c in win.controls if c.args and os.path.basename(str(c.args[-1])).startswith("setup_qr")
+            and str(c.args[-1]).endswith(".png")]
+
+
+def _url(win):
+    return [a for c in win.controls for a in c.args if isinstance(a, str) and a.startswith("http://")][0]
+
+
+def test_B24_each_window_has_its_own_qr_image(env):
+    """Kodi drží obrázok v pamäti podľa cesty: rovnaké meno = starý QR s neplatným kľúčom."""
+    env.run(action="remote_setup")
+    env.run(action="remote_setup")
+    first, second = env.kodi.windows[-2], env.kodi.windows[-1]
+    p1, p2 = _qr(first)[0].args[-1], _qr(second)[0].args[-1]
+    assert p1 != p2
+    assert _url(second).rsplit("/", 1)[1] in os.path.basename(p2)
+
+
 def test_F14_H2_window_with_qr_opens_and_cleans_up(env):
     env.run(action="remote_setup")
     win = env.kodi.windows[-1]
-    qr = [c for c in win.controls if c.args and str(c.args[-1]).endswith("setup_qr.png")]
+    qr = _qr(win)
     assert qr, "QR obrázok chýba v okne"
     labels = [str(a) for c in win.controls for a in c.args if isinstance(a, str)]
     assert any(a.startswith("http://192.168.1.20:715") for a in labels)

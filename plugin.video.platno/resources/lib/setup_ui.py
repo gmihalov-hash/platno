@@ -127,7 +127,9 @@ def run():
         xbmcgui.Dialog().ok(NAME, "Nepodarilo sa spustiť nastavenie z mobilu: %s" % exc)
         return
     url = server.url(ip)
-    qr_path = os.path.join(PROFILE, "setup_qr.png")
+    # vlastné meno pre každé okno: Kodi drží obrázok v pamäti podľa cesty a pri rovnakom mene
+    # by ukázal starý QR s neplatným kľúčom (mobil potom dostane prázdnu stránku)
+    qr_path = os.path.join(PROFILE, "setup_qr_%s.png" % server.key)
     if not os.path.isdir(PROFILE):
         os.makedirs(PROFILE)
     segno.make(url, error="m").save(qr_path, kind="png", scale=10, border=2)

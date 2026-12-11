@@ -190,3 +190,13 @@ celého doplnku (B11–B22). Každá chyba má test, ktorý pred opravou zlyhal.
   `tests/test_build.py::test_B23_*`.
 - **Oprava:** kľúč je v `tmdb_key.py`; zostavenie ho nahradí secretom, len ak secret vyzerá ako TMDB v3 kľúč
   (32 hex znakov). Verzia 0.3.4.
+
+## B24 · S2 · Nastavenie z mobilu otvorí prázdnu bielu stránku
+
+- **Kroky:** otvoriť nastavenie z mobilu, zavrieť ho, otvoriť znova a naskenovať QR iPhonom (rovnaká Wi-Fi).
+- **Očakávané:** formulár.
+- **Skutočné:** hneď prázdna biela stránka. Server odpovedá prázdnou 404, ktorú posiela pri nesprávnom kľúči
+  v adrese: QR obrázok sa ukladal vždy ako `setup_qr.png` a Kodi drží obrázok v pamäti podľa cesty, takže
+  ukázal starý QR s kľúčom z predchádzajúceho okna. Text adresy pod QR bol aktuálny.
+- **Dôkaz:** hlásenie z TV (12. 12.); `tests/e2e/test_f14_remote_setup.py::test_B24_each_window_has_its_own_qr_image`.
+- **Oprava:** QR obrázok má v názve kľúč relácie (`setup_qr_<kľúč>.png`). Verzia 0.3.5.
