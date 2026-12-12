@@ -200,3 +200,15 @@ celého doplnku (B11–B22). Každá chyba má test, ktorý pred opravou zlyhal.
   ukázal starý QR s kľúčom z predchádzajúceho okna. Text adresy pod QR bol aktuálny.
 - **Dôkaz:** hlásenie z TV (12. 12.); `tests/e2e/test_f14_remote_setup.py::test_B24_each_window_has_its_own_qr_image`.
 - **Oprava:** QR obrázok má v názve kľúč relácie (`setup_qr_<kľúč>.png`). Verzia 0.3.5.
+
+## B25 · S1 · Pri prechode na ďalšiu epizódu sa Kodi zatvorí
+
+- **Kroky:** dopozerať epizódu, nechať dobehnúť odpočet ďalšej epizódy (alebo Prehrať teraz).
+- **Očakávané:** spustí sa ďalšia epizóda.
+- **Skutočné:** celé Kodi sa zatvorí (hlásenie z TV, 12. 12.).
+- **Príčina (najpravdepodobnejšia, bez kodi.log nepotvrdená):** služba po dialógu zavolala `stop()`, po 0,8 s
+  `PlayMedia` a odpočet mohol trvať dlhšie, než zostávalo z videa, takže príkaz prišiel počas zatvárania
+  prehrávača. Up Next prepína epizódy cez JSON-RPC `Player.Open` bez zastavenia.
+- **Dôkaz:** `tests/e2e/test_b25_next_episode.py`.
+- **Oprava:** `Player.Open` namiesto `stop()` + `PlayMedia`; odpočet skončí najneskôr 2 s pred koncom videa.
+  Verzia 0.3.6.

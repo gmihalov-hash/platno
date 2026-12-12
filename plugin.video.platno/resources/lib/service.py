@@ -100,22 +100,25 @@ class Player(xbmc.Player):
         if not nxt:
             return
         s_no, e_no, e, _ = nxt
+        # odpočet skončí aspoň 2 s pred koncom videa, nie až keď Kodi zatvára prehrávač
+        secs = max(1, int(min(countdown, remaining - 2)))
         # yesnocustom: Späť vráti -1 (zrušiť), odpočet aj „Prehrať teraz“ vrátia 0, „Zrušiť“ 1
         choice = xbmcgui.Dialog().yesnocustom(
             "Ďalšia epizóda",
-            "%dx%02d  %s\nSpustí sa automaticky o %d s." % (s_no, e_no, e.get("name", ""), countdown),
-            "", nolabel="Prehrať teraz", yeslabel="Zrušiť", autoclose=countdown * 1000)
+            "%dx%02d  %s\nSpustí sa automaticky o %d s." % (s_no, e_no, e.get("name", ""), secs),
+            "", nolabel="Prehrať teraz", yeslabel="Zrušiť", autoclose=secs * 1000)
         if choice != 0:
             return
         like = json.dumps({"quality": item.get("quality"), "lang": item.get("lang")})
         # aktuálnu epizódu ulož ako dopozeranú a prepni na ďalšiu
         self.position = self.total
         self.save(finished=True)
-        self.stop()
-        xbmc.sleep(800)
         url = build_url(action="play", media="episode", tmdb=item["tmdb"], season=s_no,
                         episode=e_no, like=like)
-        xbmc.executebuiltin("PlayMedia(%s)" % url)
+        # Player.Open prepne bežiace video na ďalšie (ako Up Next); stop() a PlayMedia o chvíľu
+        # neskôr trafili Kodi pri zatváraní prehrávača a na Android TV ho zhodili
+        xbmc.executeJSONRPC(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "Player.Open",
+                                        "params": {"item": {"file": url}}}))
 
 
 def main():

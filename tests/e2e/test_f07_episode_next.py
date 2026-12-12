@@ -114,8 +114,8 @@ def test_F07_E5_prompt_next_autoplays(env):
     p.getTotalTime = lambda: 3600.0
     env.kodi.answer("yesnocustom", 0)          # odpočet dobehol, neklikol Zrušiť
     p.tick()
-    cmd = env.kodi.builtins[-1]
-    assert cmd.startswith("PlayMedia(") and "season=1" in cmd and "episode=4" in cmd
+    cmd = env.kodi.rpc[-1]["params"]["item"]["file"]
+    assert env.kodi.rpc[-1]["method"] == "Player.Open" and "season=1" in cmd and "episode=4" in cmd
     assert "cz_dub" in cmd
     assert env.db().get_progress("episode:94997:1:3")["watched"] == 1
 

@@ -145,14 +145,14 @@ def test_B15_back_in_next_episode_dialog_does_not_play(env):
     p = _near_end(env)
     env.kodi.answer("yesnocustom", -1)          # tlačidlo Späť
     p.tick()
-    assert not [b for b in env.kodi.builtins if b.startswith("PlayMedia(")]
+    assert not [b for b in env.kodi.builtins if b.startswith("PlayMedia(")] and env.kodi.rpc == []
 
 
 def test_B15_countdown_end_plays_next(env):
     p = _near_end(env)
     env.kodi.answer("yesnocustom", 0)           # odpočet dobehol (Kodi vráti „nie“)
     p.tick()
-    assert env.kodi.builtins[-1].startswith("PlayMedia(") and "episode=4" in env.kodi.builtins[-1]
+    assert env.kodi.rpc[-1]["method"] == "Player.Open" and "episode=4" in env.kodi.rpc[-1]["params"]["item"]["file"]
 
 
 # B16: CZ dabing + CZ titulky je CZ dabing -------------------------------------

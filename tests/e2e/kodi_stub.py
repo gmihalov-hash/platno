@@ -18,6 +18,8 @@ class Kodi(object):
         self.directory = None      # posledný vykreslený priečinok
         self.resolved = None       # (succeeded, path) z setResolvedUrl
         self.builtins = []
+        self.rpc = []            # JSON-RPC požiadavky (xbmc.executeJSONRPC)
+        self.autoclose = []      # autoclose dialógov yesnocustom v ms
         self.properties = {}
         self.played = []
         self.info = {"Network.IPAddress": "192.168.1.20"}
@@ -47,6 +49,12 @@ def install(kodi):
         kodi.log.append(("log", msg))
     xbmc.log = _log
     xbmc.executebuiltin = lambda cmd, *a: kodi.builtins.append(cmd)
+
+    def _rpc(query):
+        import json as _json
+        kodi.rpc.append(_json.loads(query))
+        return '{"id": 1, "jsonrpc": "2.0", "result": "OK"}'
+    xbmc.executeJSONRPC = _rpc
     xbmc.sleep = lambda ms: None
     xbmc.getInfoLabel = lambda label: kodi.info.get(label, "")
 
@@ -163,6 +171,7 @@ def install(kodi):
         def yesnocustom(self, heading, msg, customlabel="", nolabel="", yeslabel="", autoclose=0, **kw):
             """Kodi: -1 Späť, 0 nie (aj po odpočte), 1 áno, 2 vlastné tlačidlo."""
             kodi.log.append(("yesnocustom", msg))
+            kodi.autoclose.append(autoclose)
             return kodi._next("yesnocustom", 0)
 
         def select(self, heading, items, *a, **kw):
