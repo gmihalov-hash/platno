@@ -80,7 +80,32 @@ def test_F14_H2_window_with_qr_opens_and_cleans_up(env):
     assert win.shown is False and not os.path.exists(qr[0].args[-1])
 
 
-def test_F14_E6_no_network(env):
+def test_F14_E6_no_network(env, monkeypatch):
     env.kodi.info["Network.IPAddress"] = ""
+    from resources.lib import setup_ui
+    monkeypatch.setattr(setup_ui, "_socket_ip", lambda: "")
     env.run(action="remote_setup")
     assert "nemá IP adresu" in env.kodi.events("ok")[-1] and env.kodi.windows == []
+
+
+def test_B26_busy_ip_label_waits_for_real_address(env):
+    """Kodi vráti najprv „Busy“ (v češtine „Zaneprázdněno“), adresa v QR bola http://zaneprázdněno:7150/…"""
+    env.kodi.info["Network.IPAddress"] = ["Zaneprázdněno", "Zaneprázdněno", "192.168.1.20"]
+    env.run(action="remote_setup")
+    assert _url(env.kodi.windows[-1]).startswith("http://192.168.1.20:715")
+
+
+def test_B26_never_a_real_address_shows_error(env, monkeypatch):
+    env.kodi.info["Network.IPAddress"] = "Zaneprázdněno"
+    from resources.lib import setup_ui
+    monkeypatch.setattr(setup_ui, "_socket_ip", lambda: "")
+    env.run(action="remote_setup")
+    assert "nemá IP adresu" in env.kodi.events("ok")[-1] and env.kodi.windows == []
+
+
+def test_B26_label_stays_busy_uses_interface_address(env, monkeypatch):
+    env.kodi.info["Network.IPAddress"] = "Busy"
+    from resources.lib import setup_ui
+    monkeypatch.setattr(setup_ui, "_socket_ip", lambda: "192.168.1.30")
+    env.run(action="remote_setup")
+    assert _url(env.kodi.windows[-1]).startswith("http://192.168.1.30:715")

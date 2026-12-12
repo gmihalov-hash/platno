@@ -115,10 +115,42 @@ class QRWindow(xbmcgui.WindowDialog):
             self.close()
 
 
+def _usable_ip(text):
+    """IPv4 adresa v sieti, nie text „Busy“/„Zaneprázdněno“, ktorý Kodi vráti, kým adresu nezistí."""
+    import ipaddress
+    try:
+        ip = ipaddress.IPv4Address((text or "").strip())
+    except ValueError:
+        return ""
+    return "" if ip.is_loopback or ip.is_unspecified or ip.is_link_local else str(ip)
+
+
+def local_ip(tries=20):
+    for _ in range(tries):
+        ip = _usable_ip(xbmc.getInfoLabel("Network.IPAddress"))
+        if ip:
+            return ip
+        xbmc.sleep(250)
+    return _socket_ip()
+
+
+def _socket_ip():
+    """Záloha: adresa rozhrania, cez ktoré ide spojenie von (UDP connect nič neposiela)."""
+    import socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("192.0.2.1", 9))
+        return _usable_ip(s.getsockname()[0])
+    except OSError:
+        return ""
+    finally:
+        s.close()
+
+
 def run():
     from .vendor import segno
-    ip = xbmc.getInfoLabel("Network.IPAddress")
-    if not ip or ip.startswith(("0.", "127.")):
+    ip = local_ip()
+    if not ip:
         xbmcgui.Dialog().ok(NAME, "TV nemá IP adresu v domácej sieti. Skontroluj pripojenie k Wi-Fi.")
         return
     try:

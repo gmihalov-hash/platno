@@ -212,3 +212,12 @@ celého doplnku (B11–B22). Každá chyba má test, ktorý pred opravou zlyhal.
 - **Dôkaz:** `tests/e2e/test_b25_next_episode.py`.
 - **Oprava:** `Player.Open` namiesto `stop()` + `PlayMedia`; odpočet skončí najneskôr 2 s pred koncom videa.
   Verzia 0.3.6.
+
+## B26 · S2 · QR nastavenia z mobilu obsahuje „zaneprázdněno“ namiesto IP adresy
+
+- **Kroky:** otvoriť nastavenie z mobilu krátko po štarte Kodi, naskenovať QR.
+- **Skutočné:** Safari: „server sa nenašiel“, v adresnom riadku `zaneprázdněno` (snímka z iPhonu, 12. 12.).
+  `getInfoLabel("Network.IPAddress")` vracia „Busy“ (v češtine „Zaneprázdněno“), kým Kodi adresu nezistí;
+  kontrola odmietala len adresy začínajúce „0.“ a „127.“.
+- **Dôkaz:** `tests/e2e/test_f14_remote_setup.py::test_B26_*` (pred opravou `http://Zaneprázdněno:7150/…`).
+- **Oprava:** prijme sa len platná IPv4 adresa; Plátno čaká až 5 s, potom zistí adresu rozhrania. Verzia 0.3.7.

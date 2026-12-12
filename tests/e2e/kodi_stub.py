@@ -56,7 +56,12 @@ def install(kodi):
         return '{"id": 1, "jsonrpc": "2.0", "result": "OK"}'
     xbmc.executeJSONRPC = _rpc
     xbmc.sleep = lambda ms: None
-    xbmc.getInfoLabel = lambda label: kodi.info.get(label, "")
+    def _info(label):
+        v = kodi.info.get(label, "")
+        if isinstance(v, list):   # postupné hodnoty: Kodi vráti najprv „Busy“, potom skutočnú hodnotu
+            return v.pop(0) if len(v) > 1 else v[0]
+        return v
+    xbmc.getInfoLabel = _info
 
     class Player(object):
         def __init__(self):
